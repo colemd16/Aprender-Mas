@@ -121,17 +121,18 @@ export const concepts = pgTable(
   () => [readableBySignedInUsers()],
 );
 
+// Ids repeat across courses (every course has a "wrong_tense"), so the key is both.
 export const errorTypes = pgTable(
   "error_types",
   {
-    id: text("id").primaryKey(),
     courseId: courseId(),
+    id: text("id").notNull(),
     name: text("name").notNull(),
     description: text("description").notNull(),
     conceptId: text("concept_id").references(() => concepts.id),
     countsAsError: boolean("counts_as_error").notNull(),
   },
-  () => [readableBySignedInUsers()],
+  (t) => [primaryKey({ columns: [t.courseId, t.id] }), readableBySignedInUsers()],
 );
 
 // Form skills point at an exact verb form; usage skills point at a concept.
@@ -406,9 +407,10 @@ export const attemptErrors = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     attemptId: uuid("attempt_id").notNull(),
     userId: uuid("user_id").notNull(),
-    errorTypeId: text("error_type_id")
-      .notNull()
-      .references(() => errorTypes.id),
+    // The course whose error catalog `error_type_id` is from. The app always sets it; the
+    // default only keeps the version deployed before courses existed working.
+    courseId: text("course_id").notNull().default("es_for_en"),
+    errorTypeId: text("error_type_id").notNull(),
     skillId: text("skill_id").references(() => skills.id),
     wrong: text("wrong").notNull(),
     right: text("right").notNull(),
@@ -417,6 +419,7 @@ export const attemptErrors = pgTable(
   },
   (t) => [
     foreignKey({ name: "attempt_errors_attempt_fk", columns: [t.attemptId, t.userId], foreignColumns: [attempts.id, attempts.userId] }).onDelete("cascade"),
+    foreignKey({ name: "attempt_errors_error_type_fk", columns: [t.courseId, t.errorTypeId], foreignColumns: [errorTypes.courseId, errorTypes.id] }),
     index("attempt_errors_by_user").on(t.userId, t.errorTypeId),
     ownRowsOnly(),
   ],

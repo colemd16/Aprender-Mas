@@ -29,7 +29,7 @@ const withoutCues = (s: string) => s.replace(/\s*\([^)]*\)/g, "").replace(/\s+/g
 export function validateCandidate(
   c: Candidate,
   ctx: StepContext,
-  deps: { forms: FormIndex; lexicon: AccentLexicon; tenseName: (id: string) => string; pronouns: ReadonlySet<string> },
+  deps: { forms: FormIndex; lexicon: AccentLexicon; tenseName: (id: string) => string; pronouns: ReadonlySet<string>; formsNeedTargets?: boolean },
 ): Validation {
   const prompt = c.prompt.trim();
   const [main, ...others] = [...new Set(c.answers.map(withoutCues).filter(Boolean))];
@@ -60,8 +60,9 @@ export function validateCandidate(
     }
   }
 
-  // Skills: the model's targets where the sentence backs them up, plus any taught form
-  // found in the main answer that can only be read one way.
+  // Skills: the model's targets where the sentence backs them up, plus (unless the
+  // course says forms need targets) any taught form found in the main answer that can
+  // only be read one way.
   const formSkillsIn = (senses: { infinitive: string; tenseId: string; person: string }[]) =>
     senses.map((s) => formSkillId(s.infinitive, s.tenseId as never, s.person as never)).filter((id) => ctx.availableSkillIds.has(id));
   const mainForms = matchesByRef[0].map((m) => formSkillsIn(m.senses));
@@ -73,7 +74,7 @@ export function validateCandidate(
     if (t.startsWith("form:") && !present.has(t)) continue;
     skillIds.add(t);
   }
-  for (const ids of mainForms) if (ids.length === 1) skillIds.add(ids[0]);
+  if (!deps.formsNeedTargets) for (const ids of mainForms) if (ids.length === 1) skillIds.add(ids[0]);
 
   if (![...skillIds].some((id) => ctx.stepSkillIds.has(id))) return { ok: false, reason: "practices nothing from this step" };
 

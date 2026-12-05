@@ -62,6 +62,23 @@ export function looksEnglish(text: string) {
   return words.filter((w) => ENGLISH.has(w)).length / words.length >= 0.4;
 }
 
+// Common Spanish words that aren't also English words (so no "a", "no", "me", "he", "come").
+const SPANISH = new Set(
+  `el la los las un una unos unas de del al que y en es está están estoy estás soy eres somos fue era hay
+  por para con sin pero porque cuando donde dónde qué cómo cuándo quién mi mis tu tus su sus nuestro yo tú él ella
+  nosotros ellos ellas usted ustedes lo le les se nos te muy más también ya todavía siempre nunca hoy mañana ayer
+  tengo tiene tienes quiero quieres puedo puede voy vas va vamos hace hago esto eso este esta ese esa aquí allí
+  casa trabajo amigo amiga gracias bien mal sí`.split(/\s+/),
+);
+
+// True for answers written in Spanish rather than English (the English course's mirror
+// of looksEnglish).
+export function looksSpanish(text: string) {
+  const words = (text.toLowerCase().match(/[a-záéíóúüñ]+/g) ?? []);
+  if (!words.length) return false;
+  return words.filter((w) => SPANISH.has(w)).length / words.length >= 0.4 || /[¿¡ñ]/.test(text);
+}
+
 // True when the model's "fix" removes an accent from a real verb form (esté → este):
 // the model sometimes claims correct accents are wrong, so such claims aren't trusted.
 export function removesValidAccent(wrong: string, right: string, lexicon: AccentLexicon) {

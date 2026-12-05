@@ -26,8 +26,11 @@ export async function gradeSentence(exercise: SentenceExercise, rawAnswer: strin
   const answer = tidy(rawAnswer);
   const accentMode = options.accentMode ?? "warn";
   const { course } = options;
+  // Contracted and full forms compare equal ("I'm" / "I am").
+  const spell = course.expandContractions ?? ((s: string) => s);
+  const references = exercise.references.map(spell);
 
-  if (matchesAny(answer, exercise.references)) {
+  if (matchesAny(spell(answer), references)) {
     return {
       verdict: "correct",
       answer,
@@ -38,7 +41,8 @@ export async function gradeSentence(exercise: SentenceExercise, rawAnswer: strin
     };
   }
 
-  const reference = matchesAnyIgnoringAccents(answer, exercise.references);
+  const matched = matchesAnyIgnoringAccents(spell(answer), references);
+  const reference = matched === null ? null : exercise.references[references.indexOf(matched)];
   if (reference) {
     const strict = accentMode === "strict";
     return {

@@ -53,7 +53,7 @@ async function main() {
       .where(and(eq(s.exercises.courseId, course.id), isNull(s.exercises.retiredAt)))
       .groupBy(s.exercises.stepId),
   ]);
-  const forms = buildFormIndex(formRows);
+  const forms = buildFormIndex(formRows, course.expandContractions);
   const lexicon = buildAccentLexicon(formRows.flatMap((f) => [f.form, ...f.alternates]));
   const formText = new Map(formRows.map((f) => [`form:${f.infinitive}:${f.tenseId}:${f.person}`, f.form]));
   const seen = new Set(existing.map((e) => compareKey(e.prompt)));
@@ -87,7 +87,7 @@ async function main() {
     const accepted: ValidExercise[] = [];
     const rejected: string[] = [];
     for (const candidate of response.parsed_output.sentences) {
-      const v = validateCandidate(candidate, ctx, { forms, lexicon, tenseName: (id) => tenseNames.get(id) ?? id, pronouns: course.subjectPronouns });
+      const v = validateCandidate(candidate, ctx, { forms, lexicon, tenseName: (id) => tenseNames.get(id) ?? id, pronouns: course.subjectPronouns, formsNeedTargets: course.formsNeedTargets });
       const key = compareKey(candidate.prompt);
       if (!v.ok || seen.has(key)) {
         const reason = v.ok ? "duplicate" : v.reason.split(":")[0];

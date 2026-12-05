@@ -114,6 +114,13 @@ export type CourseContent = {
   // True when an answer is written in the learner's own language rather than the one
   // being practiced, so it can be marked without asking the model.
   inLearnersLanguage: (text: string) => boolean;
+  // Generated sentences: whether a verb form found in one only counts when the model also
+  // named it as a target. In English a base form (work) or an auxiliary (did) usually
+  // isn't the form being drilled, so finding it proves nothing on its own.
+  formsNeedTargets?: boolean;
+  // Spells a sentence out the way the verb data writes forms ("I'm" → "I am"), so
+  // contracted and full answers compare equal and verb forms are found inside them.
+  expandContractions?: (text: string) => string;
   // Form drills: the form a learner would produce by treating the verb as regular
   // ("goed", "tení"), and mistakes only this language has ("levanto" for "me levanto").
   regularForm: (infinitive: string, tenseId: string, person: Person) => string | null;

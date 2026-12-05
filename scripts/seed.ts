@@ -10,6 +10,8 @@ import { parse } from "csv-parse/sync";
 import { and, eq, getTableColumns, inArray, sql, type SQL } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 import { COURSE_CONTENT } from "../src/courses";
+import { TENSES as ENGLISH_TENSES } from "../src/courses/en_for_es/tenses";
+import { buildEnglishForms, VERBS as ENGLISH_VERBS, verbParts } from "../src/courses/en_for_es/verbs";
 import { LANGUAGE } from "../src/courses/es_for_en/course";
 import { JEHLE_PERSON_COLUMNS, PERSONS } from "../src/courses/es_for_en/persons";
 import { SUPPLEMENTAL_VERBS } from "../src/courses/es_for_en/supplemental-verbs";
@@ -86,7 +88,12 @@ async function main() {
   for (const v of VERB_FREQUENCY) if (!sourceVerbs.has(v)) console.warn(`⚠ frequency list verb not in dataset: ${v}`);
 
   const auxiliaries = { ir: sourceVerbs.get("ir")!, estar: sourceVerbs.get("estar")! };
-  const verbForms = [...sourceVerbs.values()].flatMap((v) => buildVerbForms(v, auxiliaries));
+  const spanishForms = [...sourceVerbs.values()].flatMap((v) => buildVerbForms(v, auxiliaries));
+  // English verb forms are built from each verb's parts (src/courses/en_for_es/verbs.ts).
+  const englishForms = buildEnglishForms();
+  const verbForms = [...spanishForms, ...englishForms];
+  const clash = ENGLISH_VERBS.filter((v) => sourceVerbs.has(v.base));
+  if (clash.length) throw new Error(`Verbs in both languages share an infinitive: ${clash.map((v) => v.base).join(", ")}`);
 
   // Every form skill, in every course, must point at a form that exists.
   const formKeys = new Set(verbForms.map((f) => `${f.infinitive}:${f.tenseId}:${f.person}`));
@@ -113,6 +120,29 @@ async function main() {
     ["infinitive"],
     "verbs",
   );
+  await upsert(
+    s.tenses,
+    ENGLISH_TENSES.map((t, i) => ({ id: t.id, language: "en", mood: t.mood, kind: t.kind, nameEs: t.nameEs, nameEn: t.nameEn, englishExample: t.example, position: i + 1 })),
+    ["id"],
+    "tenses (en)",
+  );
+  await upsert(
+    s.verbs,
+    ENGLISH_VERBS.map((v, i) => ({
+      infinitive: v.base,
+      language: "en",
+      // The verbs table's "english" columns hold a verb's meaning in the other language:
+      // for an English verb, its Spanish.
+      english: v.gloss,
+      ...verbParts(v),
+      gerundEnglish: "",
+      pastParticipleEnglish: "",
+      isReflexive: false,
+      frequencyRank: i + 1,
+    })),
+    ["infinitive"],
+    "verbs (en)",
+  );
   await upsert(s.verbForms, verbForms, ["infinitive", "tenseId", "person"], "verb forms");
   // Upserts never remove anything, so forms a verb's usage rules drop (voy a haber, yo he
   // habido) are deleted here.
@@ -133,7 +163,7 @@ async function main() {
   for (const { course, curriculum } of courses) {
     console.log(`\n${course.id}`);
     await upsert(s.concepts, course.concepts.map(({ id, title, summary, explanation }) => ({ id, courseId: course.id, title, summary, explanation })), ["id"], "concepts");
-    await upsert(s.errorTypes, course.errorTypes.map((e) => ({ ...e, courseId: course.id, conceptId: e.conceptId ?? null })), ["id"], "error types");
+    await upsert(s.errorTypes, course.errorTypes.map((e) => ({ ...e, courseId: course.id, conceptId: e.conceptId ?? null })), ["courseId", "id"], "error types");
     await upsert(s.levels, course.levels.map((l) => ({ courseId: course.id, id: l.number, title: l.title, summary: l.summary })), ["courseId", "id"], "levels");
     await upsert(s.skills, curriculum.skills.map((sk) => ({ ...sk, courseId: course.id })), ["id"], "skills");
 

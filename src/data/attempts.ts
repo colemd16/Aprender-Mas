@@ -79,6 +79,7 @@ async function loadStates(t: Executor, userId: string, skillIds: string[]) {
 export async function recordAttempt(userId: string, input: AttemptInput, tx: Executor = db, now = new Date()): Promise<AttemptOutcome> {
   const { result } = input;
   return tx.transaction(async (t) => {
+    const [{ courseId }] = await t.select({ courseId: sessions.courseId }).from(sessions).where(and(eq(sessions.id, input.sessionId), eq(sessions.userId, userId)));
     const [attempt] = await t
       .insert(attempts)
       .values({
@@ -112,6 +113,7 @@ export async function recordAttempt(userId: string, input: AttemptInput, tx: Exe
         result.errors.map((e) => ({
           attemptId: attempt.id,
           userId,
+          courseId,
           errorTypeId: e.type,
           skillId: e.skillId,
           wrong: e.wrong,
@@ -134,7 +136,6 @@ export async function recordAttempt(userId: string, input: AttemptInput, tx: Exe
         .onConflictDoUpdate({ target: [skillStates.userId, skillStates.skillId], set: toRow(userId, skillId, next) });
     }
 
-    const [{ courseId }] = await t.select({ courseId: sessions.courseId }).from(sessions).where(and(eq(sessions.id, input.sessionId), eq(sessions.userId, userId)));
     const completedStepId = await completeActiveStepIfSolid(t, userId, courseId, now);
     return { attemptId: attempt.id, newlySolid, completedStepId };
   });
