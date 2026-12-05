@@ -1,10 +1,11 @@
 import "server-only";
 import { and, eq, sql } from "drizzle-orm";
-import { COURSE_ID, LANGUAGE } from "@/content/course";
-import { LEVELS } from "@/content/curriculum";
-import { IMPERATIVE_PERSON_LABELS, PERSON_LABELS, PERSONS, type Person } from "@/content/persons";
-import { TENSES, type TenseId } from "@/content/tenses";
-import { PAST_ENGLISH } from "@/content/verb-past-english";
+import { ES_FOR_EN } from "@/courses/es_for_en";
+import { COURSE_ID, LANGUAGE } from "@/courses/es_for_en/course";
+import { LEVELS } from "@/courses/es_for_en/curriculum";
+import { IMPERATIVE_PERSON_LABELS, PERSON_LABELS, PERSONS, type Person } from "@/courses/es_for_en/persons";
+import { TENSES, type TenseId } from "@/courses/es_for_en/tenses";
+import { PAST_ENGLISH } from "@/courses/es_for_en/verb-past-english";
 import { db } from "@/db";
 import { stepProgress, steps, verbForms, verbProgress, verbs } from "@/db/schema";
 import { gradeForm, type FormExercise } from "@/domain/grading/form-grader";
@@ -292,7 +293,7 @@ function gradePersonal(card: VerbCardRef, forms: FormRow[], known: FormExercise[
     },
     verbForms: known,
   };
-  return gradeForm(exercise, answer);
+  return gradeForm(exercise, answer, ES_FOR_EN);
 }
 
 // Grades one answer and counts it. A right answer (or one only missing an accent) adds one to the verb's count in that tense.
@@ -346,9 +347,9 @@ export async function getTaughtTenses(userId: string): Promise<TenseId[]> {
   const reached = new Set(done.map((d) => d.stepId));
   const active = findActiveStep(allSteps, reached);
   if (active) reached.add(active.id);
-  const taught = new Set<TenseId>();
+  const taught = new Set<string>();
   for (const level of LEVELS) for (const step of level.steps) if (reached.has(step.id)) for (const t of step.forms?.tenses ?? []) taught.add(t);
-  return TENSES.map((t) => t.id).filter((id) => taught.has(id));
+  return TENSES.map((t) => t.id).filter((id): id is TenseId => taught.has(id));
 }
 
 // Everything the sentence check needs about a card's form: the form itself and its labels.

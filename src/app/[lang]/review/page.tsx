@@ -10,6 +10,7 @@ import { getJourney } from "@/data/journey";
 import { requireCourse } from "@/data/profile";
 import { getT } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth";
+import { TargetLanguage } from "@/i18n/target-context";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: `${(await getT()).titles.review} · Morph` };
@@ -37,7 +38,7 @@ async function Review() {
   const resume = activeStep?.kind === "learn";
 
   return (
-    <>
+    <TargetLanguage language={course.to}>
       <section
         aria-label={t.review.due}
         className={cn(
@@ -79,7 +80,7 @@ async function Review() {
           <p className="glass-subtle m-0 rounded-[22px] p-5 text-fg-muted">{t.review.noSessions}</p>
         )}
       </section>
-    </>
+    </TargetLanguage>
   );
 }
 

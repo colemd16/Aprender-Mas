@@ -8,6 +8,7 @@ config({ path: ".env.local", quiet: true });
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { CASES, EXERCISES, type Expectation, type SentenceCase } from "../evals/grading/sentence-cases";
+import { ES_FOR_EN } from "../src/courses/es_for_en";
 import { buildCurriculum } from "../src/domain/curriculum/skills";
 import { matchesAnyIgnoringAccents } from "../src/domain/grading/normalize";
 import { gradeSentence } from "../src/domain/grading/sentence/grade";
@@ -29,7 +30,7 @@ const effort = (arg("effort") ?? "medium") as "low" | "medium" | "high";
 const only = arg("only");
 const concurrency = Number(arg("concurrency") ?? 6);
 
-const skillTitles = new Map(buildCurriculum().skills.map((s) => [s.id, s.title]));
+const skillTitles = new Map(buildCurriculum(ES_FOR_EN).skills.map((s) => [s.id, s.title]));
 function exerciseFor(key: keyof typeof EXERCISES): SentenceExercise {
   const e = EXERCISES[key];
   return {
@@ -62,7 +63,7 @@ let lexicon: AccentLexicon;
 async function run(c: SentenceCase): Promise<Row> {
   const start = Date.now();
   try {
-    const result = await gradeSentence(exerciseFor(c.exercise), c.answer, { client: anthropic(), model: GRADING_MODEL, effort, lexicon });
+    const result = await gradeSentence(exerciseFor(c.exercise), c.answer, { course: ES_FOR_EN, client: anthropic(), model: GRADING_MODEL, effort, lexicon });
     return { case: c, result, ms: Date.now() - start, problems: check(c.expect, result) };
   } catch (err) {
     return { case: c, error: err instanceof Error ? err.message : String(err), ms: Date.now() - start, problems: ["grader failed"] };

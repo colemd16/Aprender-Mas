@@ -96,6 +96,7 @@ async function Journey({ searchParams }: { searchParams: PageProps<"/[lang]/jour
             last={i === steps.length - 1}
             solid={step.state === "active" ? journey.activeStepSolid : 0}
             sessions={journey.sessionsByStep[step.id] ?? 0}
+            lang={course.to}
           />
         ))}
       </ol>

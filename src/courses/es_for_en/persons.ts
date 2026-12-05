@@ -1,7 +1,8 @@
 // Grammatical persons the app teaches. Vosotros (2nd-person plural) is deliberately
 // absent: this app teaches Latin American Spanish, where ustedes covers "you all".
-export const PERSONS = ["1s", "2s", "3s", "1p", "3p"] as const;
-export type Person = (typeof PERSONS)[number];
+import { PERSONS, type Person } from "../types";
+
+export { PERSONS, type Person };
 
 export const PERSON_LABELS: Record<Person, string> = {
   "1s": "yo",

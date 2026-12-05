@@ -1,13 +1,14 @@
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
+import type { LanguageCode } from "@/domain/languages";
 
-// Concept explanations are written in Markdown (src/content/concepts.ts). Spanish in
-// them is italicised by convention, so <em> is marked lang="es".
-const components: Components = {
+// Concept explanations are written in Markdown (each course's concepts.ts). Words in the
+// practiced language are italicised by convention, so <em> is tagged with `lang`.
+const components = (lang: LanguageCode): Components => ({
   p: ({ children }) => <p className="m-0 text-[17px] leading-relaxed text-fg-soft">{children}</p>,
   strong: ({ children }) => <strong className="font-semibold text-fg">{children}</strong>,
   em: ({ children }) => (
-    <em lang="es" className="text-fg not-italic">
+    <em lang={lang} className="text-fg not-italic">
       {children}
     </em>
   ),
@@ -25,12 +26,12 @@ const components: Components = {
   ),
   th: ({ children }) => <th className="px-4 py-2.5 text-left font-mono text-xs font-normal text-fg-muted">{children}</th>,
   td: ({ children }) => <td className="border-t border-ink/[0.08] px-4 py-2.5 text-fg-soft">{children}</td>,
-};
+});
 
-export function Markdown({ children }: { children: string }) {
+export function Markdown({ children, lang }: { children: string; lang: LanguageCode }) {
   return (
     <div className="flex flex-col gap-4">
-      <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
+      <ReactMarkdown remarkPlugins={[remarkGfm]} components={components(lang)}>
         {children}
       </ReactMarkdown>
     </div>

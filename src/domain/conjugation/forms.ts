@@ -1,6 +1,6 @@
-import { PERSONS, REFLEXIVE_PRONOUNS, type Person } from "@/content/persons";
-import { TENSES, type TenseId } from "@/content/tenses";
-import { VERB_USAGE } from "@/content/verb-usage";
+import { PERSONS, REFLEXIVE_PRONOUNS, type Person } from "@/courses/es_for_en/persons";
+import { TENSES, type TenseId } from "@/courses/es_for_en/tenses";
+import { VERB_USAGE } from "@/courses/es_for_en/verb-usage";
 import { regularForm, regularGerund, regularParticiple, splitInfinitive } from "./regular";
 
 export type VerbFormRow = {

@@ -20,6 +20,7 @@ import { SessionSummaryView } from "./session-summary";
 import { languageName, type LanguageCode } from "@/domain/languages";
 import { useLocale, useT } from "@/i18n/client";
 import { TARGET_VOICE } from "@/i18n/target";
+import { useTargetLanguage } from "@/i18n/target-context";
 import { useSpeech } from "./use-speech";
 
 type Feedback = Extract<AnswerFeedback, { ok: true }>;
@@ -94,6 +95,7 @@ export function PracticeSession({ sessionId, kind, stepId, stepTitle, levelId, i
   const isLast = index >= queue.length - 1;
 
   const speech = useSpeech(
+    voice.speech,
     useCallback((text: string) => {
       setAnswer(text);
       setSpoken(true);
@@ -197,7 +199,7 @@ export function PracticeSession({ sessionId, kind, stepId, stepTitle, levelId, i
     kind === "checkpoint" ? (
       t.review.levelCheckpoint(levelId ?? 0)
     ) : (
-      <span lang="es" className="text-fg">
+      <span lang={target} className="text-fg">
         {stepTitle}
       </span>
     );
@@ -434,12 +436,12 @@ function Prompt({ item, target }: { item: PracticeItem; target: LanguageCode }) 
         <div className="flex flex-wrap gap-2">
           <Pill tone="accent">{item.tense}</Pill>
           <Pill>
-            <span lang="es">{item.person}</span>
+            <span lang={target}>{item.person}</span>
           </Pill>
         </div>
         <h1 className="m-0 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[40px] leading-none font-extrabold tracking-[-0.045em] sm:gap-x-4 sm:text-[64px]">
-          <span lang="es">{item.infinitive}</span>
-          <span className="text-base font-normal tracking-normal text-fg-muted sm:text-xl">{item.verbEnglish}</span>
+          <span lang={target}>{item.infinitive}</span>
+          <span className="text-base font-normal tracking-normal text-fg-muted sm:text-xl">{item.gloss}</span>
         </h1>
       </div>
     );
@@ -453,7 +455,7 @@ function Prompt({ item, target }: { item: PracticeItem; target: LanguageCode }) 
         <p className="m-0 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[13px] text-fg-muted">
           {hints.map(([en, es]) => (
             <span key={en}>
-              {en} = <span lang="es">{es}</span>
+              {en} = <span lang={target}>{es}</span>
             </span>
           ))}
         </p>
@@ -496,6 +498,7 @@ function FeedbackDetails({
   nextStep: { title: string; checkpoint: boolean; onStart: () => void } | null; // once this answer finished the step
 }) {
   const t = useT();
+  const lang = useTargetLanguage();
   const base = morphDuration(feedback.diff) + 120;
   const changed = feedback.diff.some((d) => d.op !== "same");
   return (
@@ -538,7 +541,7 @@ function FeedbackDetails({
         <div className="flex animate-pop flex-wrap gap-2" style={{ animationDelay: `${base + 200}ms` }}>
           {solidNotes.map((title) => (
             <Pill key={title} tone="ok">
-              ✓ <span lang="es">{title}</span>
+              ✓ <span lang={lang}>{title}</span>
               {t.practice.isSolid}
             </Pill>
           ))}
@@ -551,7 +554,7 @@ function FeedbackDetails({
           {changed && (
             <>
               {t.practice.youWrote}{" "}
-              <span lang="es" className="text-fg-soft">
+              <span lang={lang} className="text-fg-soft">
                 {feedback.answer}
               </span>
             </>
@@ -566,7 +569,7 @@ function FeedbackDetails({
                 ) : (
                   <>
                     {t.practice.startNext}
-                    <span lang="es">{nextStep.title}</span>
+                    <span lang={lang}>{nextStep.title}</span>
                   </>
                 )}
               </span>
@@ -601,6 +604,7 @@ function FeedbackDetails({
 // The answer that finished the step. Next wraps up the session.
 function StepComplete({ done }: { done: NonNullable<Feedback["stepCompleted"]> }) {
   const t = useT();
+  const lang = useTargetLanguage();
   return (
     <section
       aria-live="polite"
@@ -608,13 +612,13 @@ function StepComplete({ done }: { done: NonNullable<Feedback["stepCompleted"]> }
     >
       <div className="flex flex-col gap-1">
         <span className="font-mono text-xs tracking-[0.06em] text-ok">{t.practice.stepComplete}</span>
-        <span lang="es" className="text-[22px] font-semibold tracking-[-0.02em]">
+        <span lang={lang} className="text-[22px] font-semibold tracking-[-0.02em]">
           {done.title}
         </span>
         {done.next && (
           <span className="text-sm text-fg-muted">
             {t.practice.upNext}
-            <span lang="es" className="text-fg-soft">
+            <span lang={lang} className="text-fg-soft">
               {done.next.title}
             </span>
           </span>

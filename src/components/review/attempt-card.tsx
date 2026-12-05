@@ -6,6 +6,7 @@ import { Dot, Pill } from "@/components/ui/pill";
 import { Explanation } from "@/components/practice/explanation";
 import { useT } from "@/i18n/client";
 import { TrackedChanges } from "./tracked-changes";
+import { useTargetLanguage } from "@/i18n/target-context";
 
 const verdictStyle = {
   correct: "bg-ok/12 text-ok",
@@ -16,6 +17,7 @@ const verdictStyle = {
 // One question from a past session: what was asked, what you wrote, the correction,
 // why, and anything you asked about it afterwards.
 export function AttemptCard({ attempt, number }: { attempt: ReviewedAttempt; number: number }) {
+  const lang = useTargetLanguage();
   const t = useT();
   // "¡Exacto!" is the Spanish course's own praise, in the language being learned.
   const verdict = { correct: "¡Exacto!", acceptable: t.attempt.acceptable, incorrect: t.attempt.missed }[attempt.verdict];
@@ -41,7 +43,7 @@ export function AttemptCard({ attempt, number }: { attempt: ReviewedAttempt; num
         {changed && (
           <p className="m-0 text-[13px] text-fg-muted">
             {t.attempt.youWrote}{" "}
-            <span lang="es" className="text-fg-soft">
+            <span lang={lang} className="text-fg-soft">
               {attempt.answer}
             </span>
           </p>

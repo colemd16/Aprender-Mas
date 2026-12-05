@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { TENSES } from "@/content/tenses";
+import { TENSES } from "@/courses/es_for_en/tenses";
 import { practiceHref, setupHref } from "@/components/verbs/setup-links";
 import { VerbChallenge } from "@/components/verbs/verb-challenge";
 import { getTaughtTenses, getVerbDetail, planVerbChallenge, type ChallengeOptions, type VerbSet } from "@/data/verbs";

@@ -1,7 +1,7 @@
-// Loads all shared content into the database: tenses, verbs and their forms (from Fred
-// Jehle's CSV), concepts, error types, and the curriculum (levels, steps, skills).
-// Safe to re-run after editing src/content/: rows are upserted. Everything here is the
-// Spanish course (COURSE_ID) in Spanish (LANGUAGE); other courses' rows are left alone.
+// Loads all shared content into the database: each language's verb data (tenses, verbs
+// and their forms; Spanish from Fred Jehle's CSV), then each course in src/courses/
+// (concepts, error types, and the curriculum: levels, steps, skills).
+// Safe to re-run after editing content: rows are upserted.
 import { config } from "dotenv";
 config({ path: ".env.local", quiet: true });
 
@@ -9,15 +9,13 @@ import { readFileSync } from "node:fs";
 import { parse } from "csv-parse/sync";
 import { and, eq, getTableColumns, inArray, sql, type SQL } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
-import { CONCEPTS } from "../src/content/concepts";
-import { COURSE_ID, LANGUAGE } from "../src/content/course";
-import { LEVELS } from "../src/content/curriculum";
-import { ERROR_TYPES } from "../src/content/error-types";
-import { JEHLE_PERSON_COLUMNS, PERSONS } from "../src/content/persons";
-import { SUPPLEMENTAL_VERBS } from "../src/content/supplemental-verbs";
-import { TENSES, type TenseId } from "../src/content/tenses";
-import { VERB_FREQUENCY } from "../src/content/verb-frequency";
-import { VERB_USAGE } from "../src/content/verb-usage";
+import { COURSE_CONTENT } from "../src/courses";
+import { LANGUAGE } from "../src/courses/es_for_en/course";
+import { JEHLE_PERSON_COLUMNS, PERSONS } from "../src/courses/es_for_en/persons";
+import { SUPPLEMENTAL_VERBS } from "../src/courses/es_for_en/supplemental-verbs";
+import { TENSES, type TenseId } from "../src/courses/es_for_en/tenses";
+import { VERB_FREQUENCY } from "../src/courses/es_for_en/verb-frequency";
+import { VERB_USAGE } from "../src/courses/es_for_en/verb-usage";
 import { buildVerbForms, type SourceVerb } from "../src/domain/conjugation/forms";
 import { buildCurriculum } from "../src/domain/curriculum/skills";
 
@@ -87,18 +85,18 @@ async function main() {
   const rank = new Map(VERB_FREQUENCY.map((v, i) => [v, i + 1]));
   for (const v of VERB_FREQUENCY) if (!sourceVerbs.has(v)) console.warn(`⚠ frequency list verb not in dataset: ${v}`);
 
-  const curriculum = buildCurriculum();
   const auxiliaries = { ir: sourceVerbs.get("ir")!, estar: sourceVerbs.get("estar")! };
   const verbForms = [...sourceVerbs.values()].flatMap((v) => buildVerbForms(v, auxiliaries));
 
-  // Every form skill must point at a form that exists.
+  // Every form skill, in every course, must point at a form that exists.
   const formKeys = new Set(verbForms.map((f) => `${f.infinitive}:${f.tenseId}:${f.person}`));
-  const missing = curriculum.skills.filter(
-    (sk) => sk.kind === "form" && !formKeys.has(`${sk.infinitive}:${sk.tenseId}:${sk.person}`),
-  );
-  if (missing.length) throw new Error(`Curriculum uses forms missing from the dataset: ${missing.map((m) => m.id).join(", ")}`);
+  const courses = Object.values(COURSE_CONTENT).map((course) => ({ course, curriculum: buildCurriculum(course) }));
+  for (const { course, curriculum } of courses) {
+    const missing = curriculum.skills.filter((sk) => sk.kind === "form" && !formKeys.has(`${sk.infinitive}:${sk.tenseId}:${sk.person}`));
+    if (missing.length) throw new Error(`${course.id} uses forms missing from the verb data: ${missing.map((m) => m.id).join(", ")}`);
+  }
 
-  await upsert(s.tenses, TENSES.map((t, i) => ({ id: t.id, language: LANGUAGE, mood: t.mood, kind: t.kind, nameEs: t.nameEs, nameEn: t.nameEn, englishExample: t.englishExample, position: i + 1 })), ["id"], "tenses");
+  await upsert(s.tenses, TENSES.map((t, i) => ({ id: t.id, language: LANGUAGE, mood: t.mood, kind: t.kind, nameEs: t.nameEs, nameEn: t.nameEn, englishExample: t.example, position: i + 1 })), ["id"], "tenses");
   await upsert(
     s.verbs,
     [...sourceVerbs.values()].map((v) => ({
@@ -132,25 +130,28 @@ async function main() {
     }
     if (stale.length) console.log(`${"  removed".padEnd(14)} ${stale.length} forms of ${infinitive}`);
   }
-  await upsert(s.concepts, CONCEPTS.map(({ id, title, summary, explanation }) => ({ id, courseId: COURSE_ID, title, summary, explanation })), ["id"], "concepts");
-  await upsert(s.errorTypes, ERROR_TYPES.map((e) => ({ ...e, courseId: COURSE_ID, conceptId: e.conceptId ?? null })), ["id"], "error types");
-  await upsert(s.levels, LEVELS.map((l) => ({ courseId: COURSE_ID, id: l.number, title: l.title, summary: l.summary })), ["courseId", "id"], "levels");
-  await upsert(s.skills, curriculum.skills.map((sk) => ({ ...sk, courseId: COURSE_ID })), ["id"], "skills");
+  for (const { course, curriculum } of courses) {
+    console.log(`\n${course.id}`);
+    await upsert(s.concepts, course.concepts.map(({ id, title, summary, explanation }) => ({ id, courseId: course.id, title, summary, explanation })), ["id"], "concepts");
+    await upsert(s.errorTypes, course.errorTypes.map((e) => ({ ...e, courseId: course.id, conceptId: e.conceptId ?? null })), ["id"], "error types");
+    await upsert(s.levels, course.levels.map((l) => ({ courseId: course.id, id: l.number, title: l.title, summary: l.summary })), ["courseId", "id"], "levels");
+    await upsert(s.skills, curriculum.skills.map((sk) => ({ ...sk, courseId: course.id })), ["id"], "skills");
 
-  // Steps and their skills are rebuilt so reordering or moving a skill can't hit a
-  // unique-constraint clash mid-update. step_skills cascades from steps.
-  await db.transaction(async (tx) => {
-    const courseSteps = tx.select({ id: s.steps.id }).from(s.steps).where(eq(s.steps.courseId, COURSE_ID));
-    await tx.delete(s.stepSkills).where(inArray(s.stepSkills.stepId, courseSteps));
-    // Positions shift temporarily so (level, position) stays unique while reordering.
-    await tx.update(s.steps).set({ position: sql`${s.steps.position} + 1000` }).where(eq(s.steps.courseId, COURSE_ID));
-    for (const step of curriculum.steps) {
-      await tx.insert(s.steps).values({ ...step, courseId: COURSE_ID }).onConflictDoUpdate({ target: s.steps.id, set: upsertSet(s.steps, ["id"]) });
-    }
-    await tx.insert(s.stepSkills).values(curriculum.stepSkills);
-  });
-  console.log(`${"steps".padEnd(14)} ${curriculum.steps.length}`);
-  console.log(`${"step skills".padEnd(14)} ${curriculum.stepSkills.length}`);
+    // Steps and their skills are rebuilt so reordering or moving a skill can't hit a
+    // unique-constraint clash mid-update. step_skills cascades from steps.
+    await db.transaction(async (tx) => {
+      const courseSteps = tx.select({ id: s.steps.id }).from(s.steps).where(eq(s.steps.courseId, course.id));
+      await tx.delete(s.stepSkills).where(inArray(s.stepSkills.stepId, courseSteps));
+      // Positions shift temporarily so (level, position) stays unique while reordering.
+      await tx.update(s.steps).set({ position: sql`${s.steps.position} + 1000` }).where(eq(s.steps.courseId, course.id));
+      for (const step of curriculum.steps) {
+        await tx.insert(s.steps).values({ ...step, courseId: course.id }).onConflictDoUpdate({ target: s.steps.id, set: upsertSet(s.steps, ["id"]) });
+      }
+      if (curriculum.stepSkills.length) await tx.insert(s.stepSkills).values(curriculum.stepSkills);
+    });
+    console.log(`${"steps".padEnd(14)} ${curriculum.steps.length}`);
+    console.log(`${"step skills".padEnd(14)} ${curriculum.stepSkills.length}`);
+  }
 
   await client.end();
 }

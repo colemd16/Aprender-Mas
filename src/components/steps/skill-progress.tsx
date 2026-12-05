@@ -4,11 +4,13 @@ import { Dot } from "@/components/ui/pill";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { SOLID_MIN_CORRECT, SOLID_RECENT_STREAK } from "@/domain/progress/rules";
 import { useT } from "@/i18n/client";
+import { useTargetLanguage } from "@/i18n/target-context";
 
 export type SkillProgressItem = { id: string; title: string; needed: number; solid: boolean };
 
 // How far a step is from complete — and exactly which skills still need answers.
 export function SkillProgress({ skills, className }: { skills: SkillProgressItem[]; className?: string }) {
+  const lang = useTargetLanguage();
   const t = useT();
   const solid = skills.filter((s) => s.solid).length;
   const left = skills.filter((s) => !s.solid);
@@ -28,7 +30,7 @@ export function SkillProgress({ skills, className }: { skills: SkillProgressItem
             <li key={s.id} className="flex items-center justify-between gap-3 text-[15px]">
               <span className="flex min-w-0 items-center gap-2.5 text-fg-soft">
                 <Dot className="text-accent" />
-                <span lang="es" className="truncate">
+                <span lang={lang} className="truncate">
                   {s.title}
                 </span>
               </span>

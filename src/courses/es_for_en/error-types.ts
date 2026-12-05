@@ -2,13 +2,7 @@
 // mistakes countable over time ("you confuse ser/estar for locations").
 // countsAsError: false means the issue is pointed out but the answer still passes.
 
-export type ErrorTypeDef = {
-  id: string;
-  name: string;
-  description: string;
-  conceptId?: string;
-  countsAsError: boolean;
-};
+import type { ErrorTypeDef } from "../types";
 
 export const ERROR_TYPES: ErrorTypeDef[] = [
   // Verb forms

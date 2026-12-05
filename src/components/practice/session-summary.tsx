@@ -11,6 +11,7 @@ import { SkillProgress } from "@/components/steps/skill-progress";
 import { CHECKPOINT_PASS } from "@/domain/progress/rules";
 import { useT } from "@/i18n/client";
 import { UpNextCard } from "./up-next-card";
+import { useTargetLanguage } from "@/i18n/target-context";
 
 type Props = {
   sessionId: string;
@@ -22,6 +23,7 @@ type Props = {
 };
 
 export function SessionSummaryView({ sessionId, summary, kind, stepId, stepTitle, levelId }: Props) {
+  const lang = useTargetLanguage();
   const t = useT();
   const pass = Math.round(CHECKPOINT_PASS * 100);
   const share = summary.answered ? summary.correct / summary.answered : 0;
@@ -69,7 +71,7 @@ export function SessionSummaryView({ sessionId, summary, kind, stepId, stepTitle
                 <span className="self-start rounded-full bg-ok/12 px-3 py-1.5 text-[13px] font-semibold text-ok">
                   {stepComplete ? t.summary.stepComplete : t.summary.sessionDone}
                 </span>
-                <h1 lang="es" className="m-0 text-[32px] leading-[1.05] font-extrabold tracking-[-0.045em] sm:text-[40px]">
+                <h1 lang={lang} className="m-0 text-[32px] leading-[1.05] font-extrabold tracking-[-0.045em] sm:text-[40px]">
                   {stepTitle}
                 </h1>
                 <p className="m-0 text-fg-muted">

@@ -266,6 +266,9 @@ export const es: Dictionary = {
     gradingDown: "La revisión no está disponible ahora. Revisa tu conexión e inténtalo de nuevo.",
     askFirst: "Primero escribe una pregunta.",
     answerGone: "Esa respuesta no está disponible.",
+    followUpLimit: (n) => `Ya hiciste las ${n} preguntas de esta.`,
+    tutorDeclined: (language) => `Esa no la puedo responder. Pregúntame sobre el ${language.toLowerCase()} de este ejercicio.`,
+    tutorFailed: "No pude terminar esa respuesta. Vuelve a preguntar.",
   },
   titles: {
     description: "Gramática para hablar con soltura un idioma nuevo.",

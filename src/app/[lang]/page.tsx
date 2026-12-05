@@ -11,15 +11,8 @@ import { activeCourse, getProfile } from "@/data/profile";
 import { getVerbOverview } from "@/data/verbs";
 import { MASTERED } from "@/domain/verbs/mastery";
 import { getT } from "@/i18n/server";
+import { TARGET_VOICE } from "@/i18n/target";
 import { getCurrentUser } from "@/lib/auth";
-
-// Conjugations that cycle on the Verbs card; each gets a 3-second slot in a 12s loop.
-const TICKER = [
-  { verb: "tener", form: "tuvieron" },
-  { verb: "ir", form: "iremos" },
-  { verb: "decir", form: "dijiste" },
-  { verb: "poner", form: "pusimos" },
-];
 
 const Arrow = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -39,16 +32,28 @@ export default function HomePage() {
         </Suspense>
       </TopBar>
       <main className="mx-auto flex w-full max-w-[1000px] flex-1 flex-col gap-4 px-5 pt-3 sm:justify-center sm:gap-7 sm:px-8 sm:pb-8">
-        <div className="flex animate-rise flex-col gap-1">
-          <span lang="es" className="text-xs font-bold tracking-[0.08em] text-fg-muted">
-            ¿QUÉ PRACTICAMOS HOY?
-          </span>
-          <Greeting className="m-0 text-[40px] leading-[1.02] font-extrabold tracking-[-0.045em] sm:text-[60px]" />
-        </div>
+        <Suspense fallback={<div className="h-[62px] sm:h-[82px]" />}>
+          <Hello />
+        </Suspense>
         <Suspense fallback={<PathsSkeleton />}>
           <Paths />
         </Suspense>
       </main>
+    </div>
+  );
+}
+
+// A greeting in the language they're learning.
+async function Hello() {
+  const user = await getCurrentUser();
+  const course = activeCourse(await getProfile(user.id));
+  const lang = course?.to ?? "es";
+  return (
+    <div className="flex animate-rise flex-col gap-1">
+      <span lang={lang} className="text-xs font-bold tracking-[0.08em] text-fg-muted">
+        {TARGET_VOICE[lang].whatToday}
+      </span>
+      <Greeting lang={lang} className="m-0 text-[40px] leading-[1.02] font-extrabold tracking-[-0.045em] sm:text-[60px]" />
     </div>
   );
 }
@@ -89,7 +94,7 @@ async function Paths() {
                 <>
                   {activeStep.kind === "checkpoint" ? t.home.nextCheckpoint : t.home.nextStep}
                   {activeStep.kind === "learn" && (
-                    <span lang="es" className="font-bold text-white">
+                    <span lang={course.to} className="font-bold text-white">
                       {activeStep.title}
                     </span>
                   )}
@@ -127,8 +132,9 @@ async function Paths() {
           </span>
         </div>
         <span className="text-[26px] leading-[1.05] font-extrabold tracking-[-0.035em] sm:text-[30px]">{t.home.verbsTitle}</span>
-        <div aria-hidden="true" lang="es" className="grid h-9 overflow-hidden text-[19px] font-bold">
-          {TICKER.map((t, i) => (
+        {/* Each conjugation gets a 3-second slot in a 12s loop. */}
+        <div aria-hidden="true" lang={course.to} className="grid h-9 overflow-hidden text-[19px] font-bold">
+          {TARGET_VOICE[course.to].ticker.map((t, i) => (
             <span key={t.verb} className="animate-phrase-cycle [grid-area:1/1] self-center opacity-0" style={{ animationDelay: `${i * 3}s` }}>
               {t.verb} <span className="opacity-50">→</span> <span className="text-white">{t.form}</span>
             </span>

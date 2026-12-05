@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, type ReactNode } from "react";
-import { TENSES, type TenseId } from "@/content/tenses";
+import { TENSES, type TenseId } from "@/courses/es_for_en/tenses";
 import type { VerbListItem, VerbSet } from "@/data/verbs";
 import { cn } from "@/components/ui/cn";
 import { ProgressRing } from "@/components/ui/progress-ring";

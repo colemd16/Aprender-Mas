@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { PracticeSession } from "@/components/practice/practice-session";
 import { getOwnedSession, getSessionPlan, getStepProgress } from "@/data/practice";
-import { COURSES } from "@/domain/languages";
+import { courseTarget } from "@/domain/languages";
 import { getT } from "@/i18n/server";
 import { TargetLanguage } from "@/i18n/target-context";
 import { getCurrentUser } from "@/lib/auth";
@@ -34,7 +34,7 @@ async function Practice({ params }: { params: PageProps<"/[lang]/practice/[sessi
     getT(),
   ]);
 
-  const target = COURSES.find((c) => c.id === session.courseId)?.to ?? "es";
+  const target = courseTarget(session.courseId);
   return (
     <TargetLanguage language={target}>
       <PracticeSession

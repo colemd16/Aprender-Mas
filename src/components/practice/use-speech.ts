@@ -23,7 +23,8 @@ const getCtor = () =>
 
 const subscribe = () => () => {};
 
-export function useSpeech(onText: (text: string) => void) {
+// `lang` is the dialect to listen for (a BCP 47 tag such as "es-419").
+export function useSpeech(lang: string, onText: (text: string) => void) {
   const supported = useSyncExternalStore(subscribe, () => !!getCtor(), () => false);
   const [listening, setListening] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -35,7 +36,7 @@ export function useSpeech(onText: (text: string) => void) {
     const Ctor = getCtor();
     if (!Ctor) return;
     const rec = new Ctor();
-    rec.lang = "es-419"; // Latin American Spanish; recognizes accents from across the region
+    rec.lang = lang;
     rec.interimResults = true;
     rec.continuous = false;
     rec.onresult = (e) => {
@@ -51,7 +52,7 @@ export function useSpeech(onText: (text: string) => void) {
     setError(null);
     setListening(true);
     rec.start();
-  }, [onText]);
+  }, [lang, onText]);
 
   return { supported, listening, error, start, stop };
 }

@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import { LEVELS } from "@/content/curriculum";
-import { TENSE_GUIDES } from "@/content/tense-guides";
-import { TENSES, type TenseId } from "@/content/tenses";
+import { LEVELS } from "@/courses/es_for_en/curriculum";
+import { TENSE_GUIDES } from "@/courses/es_for_en/tense-guides";
+import { TENSES, type TenseId } from "@/courses/es_for_en/tenses";
 import { Dot } from "@/components/ui/pill";
 import { Sheet } from "@/components/ui/sheet";
 

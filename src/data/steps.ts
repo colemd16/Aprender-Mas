@@ -1,6 +1,7 @@
 import "server-only";
 import { and, asc, eq } from "drizzle-orm";
-import { LEVELS } from "@/content/curriculum";
+import { courseContent } from "@/courses";
+import { tenseName } from "@/courses/types";
 import { db } from "@/db";
 import { concepts, levels, skills, stepProgress, stepSkills, steps, tenses, verbForms } from "@/db/schema";
 import { buildFormTables } from "@/domain/curriculum/form-tables";
@@ -40,7 +41,8 @@ export async function getStepIntro(userId: string, stepId: string) {
       .select({
         infinitive: verbForms.infinitive,
         tenseId: verbForms.tenseId,
-        tenseName: tenses.nameEn,
+        nameEn: tenses.nameEn,
+        nameEs: tenses.nameEs,
         tenseExample: tenses.englishExample,
         mood: tenses.mood,
         tensePosition: tenses.position,
@@ -61,7 +63,8 @@ export async function getStepIntro(userId: string, stepId: string) {
 
   const completed = new Set(completedRows.map((r) => r.stepId));
   const levelSteps = allSteps.filter((s) => s.levelId === step.levelId);
-  const verbOrder = LEVELS.flatMap((l) => l.steps).find((s) => s.id === stepId)?.forms?.verbs ?? [];
+  const course = courseContent(step.courseId);
+  const verbOrder = course.levels.flatMap((l) => l.steps).find((s) => s.id === stepId)?.forms?.verbs ?? [];
 
   return {
     ...step,
@@ -71,6 +74,10 @@ export async function getStepIntro(userId: string, stepId: string) {
     levelSteps: levelSteps.filter((s) => s.kind === "learn").map((s) => s.title),
     formSkillCount: skillRows.filter((s) => s.kind === "form").length,
     usageSkills: skillRows.filter((s) => s.kind === "usage").map((s) => s.title),
-    tables: buildFormTables(formRows, verbOrder),
+    tables: buildFormTables(
+      formRows.map(({ nameEn, nameEs, ...r }) => ({ ...r, tenseName: tenseName({ nameEn, nameEs }, course.from) })),
+      verbOrder,
+      course,
+    ),
   };
 }

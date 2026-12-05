@@ -6,6 +6,7 @@ import type { SessionListItem } from "@/data/history";
 import { ProgressRing } from "@/components/ui/progress-ring";
 import { useLocale, useT } from "@/i18n/client";
 import { INTL_LOCALE } from "@/i18n/locale";
+import { useTargetLanguage } from "@/i18n/target-context";
 
 const subscribe = () => () => {};
 
@@ -33,6 +34,7 @@ export function SessionList({ sessions, showStep = false, fromReview = false }: 
 }
 
 function SessionRowLink({ session: s, showStep, fromReview }: { session: SessionRow; showStep: boolean; fromReview: boolean }) {
+  const lang = useTargetLanguage();
   const t = useT();
   const intl = INTL_LOCALE[useLocale()];
   const start = new Date(s.startedAt);
@@ -53,7 +55,7 @@ function SessionRowLink({ session: s, showStep, fromReview }: { session: Session
         <span className="truncate text-[13px] text-fg-muted">
           {showStep && (
             <>
-              <span lang="es" className="font-semibold text-fg-soft">
+              <span lang={lang} className="font-semibold text-fg-soft">
                 {s.kind === "checkpoint" ? t.review.levelCheckpoint(s.levelId ?? 0) : (s.stepTitle ?? t.review.reviewSession)}
               </span>
               {" · "}

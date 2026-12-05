@@ -1,26 +1,31 @@
+import { courseContent } from "@/courses";
 import { getAttemptForFollowUp, saveFollowUp } from "@/data/follow-ups";
-import { buildFollowUpMessages, MAX_FOLLOW_UPS, MAX_QUESTION_LENGTH, TUTOR_SYSTEM_PROMPT } from "@/domain/tutor/follow-up";
+import { languageName } from "@/domain/languages";
+import { buildFollowUpMessages, MAX_FOLLOW_UPS, MAX_QUESTION_LENGTH } from "@/domain/tutor/follow-up";
 import { anthropic, TUTOR_MODEL } from "@/lib/anthropic";
 import { getCurrentUser } from "@/lib/auth";
-import { getActionT } from "@/i18n/action";
+import { getActionLocale, getActionT } from "@/i18n/action";
 
 // Streams the tutor's answer to a follow-up question as plain text. A Route Handler
 // rather than a Server Action, because Server Actions can't stream text as it's written.
 export async function POST(request: Request) {
   const user = await getCurrentUser();
+  const t = await getActionT();
   const body = (await request.json().catch(() => null)) as { attemptId?: unknown; question?: unknown } | null;
   const attemptId = typeof body?.attemptId === "string" ? body.attemptId : "";
   const question = typeof body?.question === "string" ? body.question.trim().slice(0, MAX_QUESTION_LENGTH) : "";
-  if (!attemptId || !question) return Response.json({ error: (await getActionT()).errors.askFirst }, { status: 400 });
+  if (!attemptId || !question) return Response.json({ error: t.errors.askFirst }, { status: 400 });
 
   const found = await getAttemptForFollowUp(user.id, attemptId);
-  if (!found) return Response.json({ error: (await getActionT()).errors.answerGone }, { status: 404 });
-  if (found.history.length >= MAX_FOLLOW_UPS) return Response.json({ error: `That's all ${MAX_FOLLOW_UPS} questions for this one.` }, { status: 409 });
+  if (!found) return Response.json({ error: t.errors.answerGone }, { status: 404 });
+  if (found.history.length >= MAX_FOLLOW_UPS) return Response.json({ error: t.errors.followUpLimit(MAX_FOLLOW_UPS) }, { status: 409 });
+  const course = courseContent(found.courseId);
+  const declined = t.errors.tutorDeclined(languageName(course.to, await getActionLocale()));
 
   const stream = anthropic().messages.stream({
     model: TUTOR_MODEL,
     max_tokens: 4000,
-    system: [{ type: "text", text: TUTOR_SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
+    system: [{ type: "text", text: course.prompts.tutor, cache_control: { type: "ephemeral" } }],
     messages: buildFollowUpMessages(found.context, found.history, question),
     // Medium: noticeably more careful answers than low, for well under a tenth of a cent.
     // It can think for a few seconds first; the screen shows "Thinking…" meanwhile.
@@ -41,7 +46,7 @@ export async function POST(request: Request) {
         const message = await stream.finalMessage();
         const answer = message.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("").trim();
         if (message.stop_reason === "refusal" || !answer) {
-          send("\n\nI can't answer that one — try asking about the Spanish in this exercise.");
+          send(`\n\n${declined}`);
         } else {
           // Saved only once complete, so an interrupted answer doesn't use up a question.
           await saveFollowUp(user.id, attemptId, found.history.length + 1, {
@@ -55,7 +60,7 @@ export async function POST(request: Request) {
       } catch (err) {
         if (!stream.aborted) {
           console.error("follow-up failed", err);
-          send("\n\nCouldn't finish that answer — try asking again.");
+          send(`\n\n${t.errors.tutorFailed}`);
         }
       }
       try {

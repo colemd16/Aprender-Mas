@@ -1,10 +1,9 @@
-import type { Person } from "@/content/persons";
-import type { TenseId } from "@/content/tenses";
+import type { Person } from "@/courses/types";
 
 // Finds verb forms inside a sentence — including multi-word ones like "habría estado"
 // or "voy a estar" — and every way each could be read (era = yo or él, fue = ser or ir).
 
-export type FormSense = { infinitive: string; tenseId: TenseId; person: Person };
+export type FormSense = { infinitive: string; tenseId: string; person: Person };
 export type FormIndex = { byText: Map<string, FormSense[]>; longest: number };
 export type FormMatch = { text: string; senses: FormSense[] };
 

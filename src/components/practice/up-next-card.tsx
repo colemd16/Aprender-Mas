@@ -4,10 +4,12 @@ import Link from "next/link";
 import { buttonClasses } from "@/components/ui/button";
 import type { UpNext } from "@/data/practice";
 import { useT } from "@/i18n/client";
+import { useTargetLanguage } from "@/i18n/target-context";
 
 // The way forward, front and centre once a step (or a checkpoint) is behind you. It opens
 // the step's intro — its explanation and forms — where practice starts.
 export function UpNextCard({ next, delay = 420 }: { next: UpNext; delay?: number }) {
+  const lang = useTargetLanguage();
   const t = useT();
   const checkpoint = next.kind === "checkpoint";
   return (
@@ -19,7 +21,7 @@ export function UpNextCard({ next, delay = 420 }: { next: UpNext; delay?: number
       <span className="font-mono text-xs tracking-[0.06em] text-accent">
         {t.upNext.label(next.levelId, checkpoint ? t.upNext.checkpoint : t.upNext.step(next.position))}
       </span>
-      <span lang="es" className="text-[28px] leading-[1.08] font-extrabold tracking-[-0.035em] sm:text-[34px]">
+      <span lang={lang} className="text-[28px] leading-[1.08] font-extrabold tracking-[-0.035em] sm:text-[34px]">
         {next.title}
       </span>
       <span className={buttonClasses({ variant: "primary", size: "lg", className: "mt-1 w-full sm:w-auto sm:self-start" })}>

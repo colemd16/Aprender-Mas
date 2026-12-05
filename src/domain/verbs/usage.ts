@@ -1,6 +1,7 @@
-import type { Person } from "@/content/persons";
-import type { TenseId } from "@/content/tenses";
-import { VERB_USAGE, type AuxiliaryFrame, type ImpersonalForm } from "@/content/verb-usage";
+import { ES_FOR_EN } from "@/courses/es_for_en";
+import type { Person } from "@/courses/es_for_en/persons";
+import type { TenseId } from "@/courses/es_for_en/tenses";
+import { VERB_USAGE, type AuxiliaryFrame, type ImpersonalForm } from "@/courses/es_for_en/verb-usage";
 import { gradeForm, type KnownForm } from "@/domain/grading/form-grader";
 import { accentKey } from "@/domain/grading/normalize";
 import type { AccentMode, GradeResult } from "@/domain/grading/types";
@@ -95,6 +96,7 @@ export function gradeImpersonal(
       verbForms: others,
     },
     answer,
+    ES_FOR_EN,
     accentMode,
   );
   const error = result.errors[0];

@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { checkVerbAnswer, moreVerbCards, type VerbFeedback } from "@/app/[lang]/verbs/actions";
-import { fillFrame, TENSE_GUIDES } from "@/content/tense-guides";
-import type { TenseId } from "@/content/tenses";
+import { fillFrame, TENSE_GUIDES } from "@/courses/es_for_en/tense-guides";
+import type { TenseId } from "@/courses/es_for_en/tenses";
 import type { ChallengeOptions, VerbCard } from "@/data/verbs";
 import { Explanation } from "@/components/practice/explanation";
 import { Morph } from "@/components/practice/morph";

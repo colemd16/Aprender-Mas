@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { SUPPLEMENTAL_VERBS } from "@/content/supplemental-verbs";
-import { VERB_USAGE } from "@/content/verb-usage";
+import { SUPPLEMENTAL_VERBS } from "@/courses/es_for_en/supplemental-verbs";
+import { VERB_USAGE } from "@/courses/es_for_en/verb-usage";
 import { buildVerbForms, type SourceVerb } from "@/domain/conjugation/forms";
 import type { KnownForm } from "@/domain/grading/form-grader";
 import { planVerbCards } from "./mastery";

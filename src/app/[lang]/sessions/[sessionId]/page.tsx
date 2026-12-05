@@ -10,6 +10,8 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { BackLink, TopBar } from "@/components/ui/top-bar";
 import { Wordmark } from "@/components/ui/wordmark";
 import { getSessionReview } from "@/data/history";
+import { courseTarget } from "@/domain/languages";
+import { TargetLanguage } from "@/i18n/target-context";
 import { getNextStep, getStepProgress } from "@/data/practice";
 import { getT } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth";
@@ -47,9 +49,10 @@ async function Review({
   // right here too — whichever screen a finished session lands on.
   const stepDone = review.kind === "checkpoint" ? !!review.checkpoint?.passed : !!review.stepId && (await getStepProgress(user.id, review.stepId)).needed === 0;
   const upNext = stepDone ? await getNextStep(user.id, review.courseId) : null;
+  const lang = courseTarget(review.courseId);
 
   return (
-    <>
+    <TargetLanguage language={lang}>
       <ReviewBar
         back={
           from === "review"
@@ -69,7 +72,7 @@ async function Review({
             <span className="font-mono text-xs tracking-[0.06em] text-fg-muted uppercase">
               {t.common.level(review.levelId ?? 0)} · <SessionDate iso={review.startedAt.toISOString()} />
             </span>
-            <h1 lang="es" className="m-0 text-[30px] leading-[1.05] font-extrabold tracking-[-0.045em] sm:text-[44px]">
+            <h1 lang={lang} className="m-0 text-[30px] leading-[1.05] font-extrabold tracking-[-0.045em] sm:text-[44px]">
               {title}
             </h1>
             <p className="m-0 text-fg-muted">
@@ -92,7 +95,7 @@ async function Review({
           </form>
         )}
       </main>
-    </>
+    </TargetLanguage>
   );
 }
 

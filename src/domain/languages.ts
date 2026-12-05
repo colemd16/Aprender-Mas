@@ -34,6 +34,9 @@ export const COURSES: Course[] = [
 // The course for someone who speaks `from` and is learning `to`, if there is one.
 export const courseFor = (from: LanguageCode, to: LanguageCode) => COURSES.find((c) => c.from === from && c.to === to) ?? null;
 
+// The language a course practices.
+export const courseTarget = (id: string): LanguageCode => COURSES.find((c) => c.id === id)?.to ?? "es";
+
 export const isLanguage = (code: unknown): code is LanguageCode => LANGUAGE_CODES.includes(code as LanguageCode);
 
 // What someone who speaks `from` can learn here, ready courses first.

@@ -2,7 +2,7 @@
 
 import { and, eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
-import { ERROR_TYPES } from "@/content/error-types";
+import { courseContent, errorTypeName } from "@/courses";
 import { db } from "@/db";
 import { attempts, checkpointAttempts, stepProgress, steps } from "@/db/schema";
 import { endSession, recordAttempt, startSession } from "@/data/attempts";
@@ -29,8 +29,6 @@ import { CHECKPOINT_PASS } from "@/domain/progress/rules";
 import { getActionT } from "@/i18n/action";
 import { getCurrentUser } from "@/lib/auth";
 import { anthropic, GRADING_MODEL } from "@/lib/anthropic";
-
-const ERROR_NAMES = new Map(ERROR_TYPES.map((e) => [e.id, e.name]));
 
 export async function startPractice(stepId: string) {
   const user = await getCurrentUser();
@@ -72,16 +70,17 @@ export async function submitAnswer(input: AnswerInput): Promise<AnswerFeedback> 
   const answer = input.answer.slice(0, 500);
   if (!answer.trim()) return { ok: false, message: (await getActionT()).errors.typeFirst };
 
+  const course = courseContent(session.courseId);
   let result;
   try {
     if (input.item.kind === "form") {
       const exercise = await loadFormExercise(input.item.skillId);
       if (!exercise) return { ok: false, message: (await getActionT()).errors.questionGone };
-      result = gradeForm(exercise, answer);
+      result = gradeForm(exercise, answer, course);
     } else {
       const exercise = await loadSentenceExercise(input.item.exerciseId);
       if (!exercise) return { ok: false, message: (await getActionT()).errors.sentenceGone };
-      result = await gradeSentence(exercise, answer, { client: anthropic(), model: GRADING_MODEL, lexicon: await getAccentLexicon() });
+      result = await gradeSentence(exercise, answer, { course, client: anthropic(), model: GRADING_MODEL, lexicon: await getAccentLexicon(course.to) });
     }
   } catch (err) {
     if (err instanceof GradingUnavailableError) return { ok: false, message: (await getActionT()).errors.gradeRetry };
@@ -112,7 +111,7 @@ export async function submitAnswer(input: AnswerInput): Promise<AnswerFeedback> 
     answer: result.answer,
     corrected: result.corrected,
     diff: diffAnswer(result.answer, result.corrected),
-    errors: result.errors.map((e) => ({ label: ERROR_NAMES.get(e.type) ?? e.type, explanation: e.explanation, counts: e.counts })),
+    errors: result.errors.map((e) => ({ label: errorTypeName(session.courseId, e.type), explanation: e.explanation, counts: e.counts })),
     tip: result.tip ?? null,
     newlySolid: outcome.newlySolid.map((id) => titles.get(id) ?? id),
     progress: session.kind === "learn" && session.stepId ? await getStepProgress(user.id, session.stepId) : null,

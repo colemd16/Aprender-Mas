@@ -1,6 +1,6 @@
 import "server-only";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
-import { ERROR_TYPES } from "@/content/error-types";
+import { errorTypeName } from "@/courses";
 import { db } from "@/db";
 import { attemptErrors, attemptFollowUps, attempts, sessions, steps } from "@/db/schema";
 import { diffAnswer, type DiffOp } from "@/domain/grading/diff";
@@ -8,8 +8,6 @@ import { CHECKPOINT_PASS } from "@/domain/progress/rules";
 
 // Past sessions and everything that happened in them. `userId` must come from
 // getCurrentUser(): this connection bypasses RLS, so these filters are the protection.
-
-const ERROR_NAMES = new Map(ERROR_TYPES.map((e) => [e.id, e.name]));
 
 export type SessionListItem = {
   id: string;
@@ -136,7 +134,7 @@ export async function getSessionReview(userId: string, sessionId: string): Promi
       diff: diffAnswer(r.answer, r.corrected),
       errors: errors
         .filter((e) => e.attemptId === r.id)
-        .map((e) => ({ label: ERROR_NAMES.get(e.errorTypeId) ?? e.errorTypeId, explanation: e.explanation, counts: e.counts })),
+        .map((e) => ({ label: errorTypeName(session.courseId, e.errorTypeId), explanation: e.explanation, counts: e.counts })),
       followUps: followUps.filter((f) => f.attemptId === r.id).map((f) => ({ question: f.question, answer: f.answer })),
     })),
   };

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { TENSES } from "@/content/tenses";
+import { TENSES } from "@/courses/es_for_en/tenses";
 import type { VerbListItem, VerbSet } from "@/data/verbs";
 import { cn } from "@/components/ui/cn";
 import { ProgressRing } from "@/components/ui/progress-ring";

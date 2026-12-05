@@ -1,7 +1,7 @@
 "use server";
 
-import { ERROR_TYPES } from "@/content/error-types";
-import { PERSONS } from "@/content/persons";
+import { ERROR_TYPES } from "@/courses/es_for_en/error-types";
+import { PERSONS } from "@/courses/es_for_en/persons";
 import { getSentenceTarget, gradeVerbAnswer, planVerbChallenge, VERB_SETS, type ChallengeOptions, type VerbCard, type VerbCardRef } from "@/data/verbs";
 import { diffAnswer, type DiffOp } from "@/domain/grading/diff";
 import type { Verdict } from "@/domain/grading/types";

@@ -265,6 +265,9 @@ export const en = {
     gradingDown: "Grading is unavailable right now. Check your connection and try again.",
     askFirst: "Ask a question first.",
     answerGone: "That answer isn't available.",
+    followUpLimit: (n: number) => `That's all ${n} questions for this one.`,
+    tutorDeclined: (language: string) => `I can't answer that one — try asking about the ${language} in this exercise.`,
+    tutorFailed: "Couldn't finish that answer — try asking again.",
   },
   titles: {
     description: "Grammar for real fluency in a new language.",

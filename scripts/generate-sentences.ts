@@ -1,6 +1,7 @@
 // Fills the sentence bank: for each learn step, asks the model for practice sentences,
 // checks every one, and saves the ones that pass as exercises.
 //   npm run generate:sentences                     every step that doesn't have sentences yet
+//   npm run generate:sentences -- --course=en_for_es   another course (default es_for_en)
 //   npm run generate:sentences -- --step=l1-ser-present
 //   npm run generate:sentences -- --level=1 --dry-run   print, don't save
 // Calls the Anthropic API.
@@ -8,12 +9,12 @@ import { config } from "dotenv";
 config({ path: ".env.local", quiet: true });
 
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import { count, inArray, isNull } from "drizzle-orm";
-import { COURSE_ID } from "../src/content/course";
-import { TENSES, type TenseId } from "../src/content/tenses";
+import { and, count, eq, inArray, isNull } from "drizzle-orm";
+import { courseContent } from "../src/courses";
+import { tenseName } from "../src/courses/types";
 import { buildStepContexts, type StepContext } from "../src/domain/generation/context";
 import { buildFormIndex } from "../src/domain/generation/form-index";
-import { buildGenerationRequest, FORM_SENTENCES_PER_SKILL, GENERATION_SYSTEM_PROMPT, GenerationOutput, splitRequests, USAGE_SENTENCES_PER_SKILL } from "../src/domain/generation/prompt";
+import { buildGenerationRequest, FORM_SENTENCES_PER_SKILL, GenerationOutput, splitRequests, USAGE_SENTENCES_PER_SKILL } from "../src/domain/generation/prompt";
 import { validateCandidate, type ValidExercise } from "../src/domain/generation/validate";
 import { buildAccentLexicon } from "../src/domain/grading/accents";
 import { compareKey } from "../src/domain/grading/normalize";
@@ -26,24 +27,33 @@ const dryRun = process.argv.includes("--dry-run");
 const onlyStep = arg("step");
 const onlyLevel = arg("level") ? Number(arg("level")) : undefined;
 const concurrency = Number(arg("concurrency") ?? 4);
+const course = courseContent(arg("course") ?? "es_for_en");
 
-const tenseNames = new Map<string, string>(TENSES.map((t) => [t.id, t.nameEn]));
+const tenseNames = new Map(course.tenses.map((t) => [t.id, tenseName(t, course.from)]));
 
 async function main() {
   const { db, client } = await import("../src/db");
   const s = await import("../src/db/schema");
 
-  const contexts = buildStepContexts().filter(
+  const allContexts = buildStepContexts(course);
+  const contexts = allContexts.filter(
     (c) => (!onlyStep || c.stepId === onlyStep) && (!onlyLevel || c.level.number === onlyLevel) && (c.targetUsage.length || c.targetForms.length),
   );
-  const curriculumVerbs = [...new Set(contexts.flatMap((c) => c.knownVerbs).concat(buildStepContexts().flatMap((c) => c.knownVerbs)))];
+  const curriculumVerbs = [...new Set(allContexts.flatMap((c) => c.knownVerbs))];
 
   const [formRows, existing, perStep] = await Promise.all([
     db.select().from(s.verbForms).where(inArray(s.verbForms.infinitive, curriculumVerbs)),
-    db.select({ prompt: s.exercises.prompt }).from(s.exercises).where(isNull(s.exercises.retiredAt)),
-    db.select({ stepId: s.exercises.stepId, n: count() }).from(s.exercises).where(isNull(s.exercises.retiredAt)).groupBy(s.exercises.stepId),
+    db
+      .select({ prompt: s.exercises.prompt })
+      .from(s.exercises)
+      .where(and(eq(s.exercises.courseId, course.id), isNull(s.exercises.retiredAt))),
+    db
+      .select({ stepId: s.exercises.stepId, n: count() })
+      .from(s.exercises)
+      .where(and(eq(s.exercises.courseId, course.id), isNull(s.exercises.retiredAt)))
+      .groupBy(s.exercises.stepId),
   ]);
-  const forms = buildFormIndex(formRows.map((f) => ({ ...f, tenseId: f.tenseId as TenseId })));
+  const forms = buildFormIndex(formRows);
   const lexicon = buildAccentLexicon(formRows.flatMap((f) => [f.form, ...f.alternates]));
   const formText = new Map(formRows.map((f) => [`form:${f.infinitive}:${f.tenseId}:${f.person}`, f.form]));
   const seen = new Set(existing.map((e) => compareKey(e.prompt)));
@@ -51,7 +61,7 @@ async function main() {
 
   const wanted = (c: StepContext) => c.targetUsage.length * USAGE_SENTENCES_PER_SKILL + c.targetForms.length * FORM_SENTENCES_PER_SKILL;
   const todo = contexts.filter((c) => onlyStep || (have.get(c.stepId) ?? 0) < wanted(c) * 0.6);
-  console.log(`${todo.length} step(s) to fill with ${GENERATION_MODEL}${dryRun ? " (dry run)" : ""}\n`);
+  console.log(`${course.id}: ${todo.length} step(s) to fill with ${GENERATION_MODEL}${dryRun ? " (dry run)" : ""}\n`);
 
   const totals = { saved: 0, rejected: 0, failed: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
   const reasons = new Map<string, number>();
@@ -60,7 +70,7 @@ async function main() {
     const response = await anthropic().messages.parse({
       model: GENERATION_MODEL,
       max_tokens: 16000,
-      system: [{ type: "text", text: GENERATION_SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
+      system: [{ type: "text", text: course.prompts.generation, cache_control: { type: "ephemeral" } }],
       messages: [{ role: "user", content: buildGenerationRequest(ctx, (id) => formText.get(id)) }],
       output_config: { format: zodOutputFormat(GenerationOutput), effort: "medium" },
     });
@@ -77,12 +87,12 @@ async function main() {
     const accepted: ValidExercise[] = [];
     const rejected: string[] = [];
     for (const candidate of response.parsed_output.sentences) {
-      const v = validateCandidate(candidate, ctx, { forms, lexicon, tenseName: (id) => tenseNames.get(id) ?? id });
-      const key = compareKey(candidate.english);
+      const v = validateCandidate(candidate, ctx, { forms, lexicon, tenseName: (id) => tenseNames.get(id) ?? id, pronouns: course.subjectPronouns });
+      const key = compareKey(candidate.prompt);
       if (!v.ok || seen.has(key)) {
         const reason = v.ok ? "duplicate" : v.reason.split(":")[0];
         reasons.set(reason, (reasons.get(reason) ?? 0) + 1);
-        rejected.push(`${candidate.english} → ${candidate.spanish[0]}  [${v.ok ? "duplicate" : v.reason}]`);
+        rejected.push(`${candidate.prompt} → ${candidate.answers[0]}  [${v.ok ? "duplicate" : v.reason}]`);
         continue;
       }
       seen.add(key);
@@ -94,7 +104,7 @@ async function main() {
         for (const e of accepted) {
           const [row] = await tx
             .insert(s.exercises)
-            .values({ courseId: COURSE_ID, stepId: ctx.stepId, prompt: e.prompt, references: e.references, hints: e.hints, source: "generated", model: GENERATION_MODEL })
+            .values({ courseId: course.id, stepId: ctx.stepId, prompt: e.prompt, references: e.references, hints: e.hints, source: "generated", model: GENERATION_MODEL })
             .returning({ id: s.exercises.id });
           await tx.insert(s.exerciseSkills).values(e.skillIds.map((skillId) => ({ exerciseId: row.id, skillId })));
         }

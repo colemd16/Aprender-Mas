@@ -1,24 +1,8 @@
-import type { Person } from "./persons";
-import type { TenseId } from "./tenses";
+import type { LevelDef } from "../types";
 
 // Levels and steps. A learn step teaches form skills (every verb × tense × person listed)
 // and/or usage skills (from concepts.ts). A step is complete once all its skills are solid.
 // Each level ends with a checkpoint that draws from every skill in the level.
-
-export type LearnStepDef = {
-  id: string;
-  title: string;
-  concept?: string;
-  forms?: { verbs: string[]; tenses: TenseId[]; persons?: Person[] };
-  usage?: string[];
-};
-
-export type LevelDef = {
-  number: number;
-  title: string;
-  summary: string;
-  steps: LearnStepDef[];
-};
 
 export const LEVELS: LevelDef[] = [
   {

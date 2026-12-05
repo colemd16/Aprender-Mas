@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, eq, gte, inArray, isNull, lte, ne, notInArray, sql } from "drizzle-orm";
-import { PERSON_LABELS, IMPERATIVE_PERSON_LABELS, type Person } from "@/content/persons";
-import type { TenseId } from "@/content/tenses";
+import { courseContent } from "@/courses";
+import { tenseName, type Person } from "@/courses/types";
 import { db } from "@/db";
 import {
   attempts,
@@ -36,7 +36,7 @@ import { answersToSolid } from "@/domain/learner/skill-state";
 // bypasses RLS, so these filters are the protection.
 
 export type PracticeItem =
-  | { key: string; kind: "form"; skillId: string; infinitive: string; verbEnglish: string; tense: string; tenseExample: string; person: string }
+  | { key: string; kind: "form"; skillId: string; infinitive: string; gloss: string; tense: string; tenseExample: string; person: string }
   | { key: string; kind: "sentence"; skillId: string; exerciseId: string; prompt: string; hints: Record<string, string> };
 
 const RECENT_DAYS = 7;
@@ -203,6 +203,7 @@ export async function getSessionPlan(
   { continuing = false } = {},
 ): Promise<PracticeItem[]> {
   const plan = await planFor(userId, session, continuing);
+  const course = courseContent(session.courseId);
 
   const formSkillIds = plan.filter((p) => p.kind === "form").map((p) => p.skillId);
   const exerciseIds = plan.flatMap((p) => (p.kind === "sentence" ? [p.exerciseId] : []));
@@ -213,10 +214,11 @@ export async function getSessionPlan(
             id: skills.id,
             infinitive: skills.infinitive,
             person: skills.person,
-            tense: tenses.nameEn,
+            nameEn: tenses.nameEn,
+            nameEs: tenses.nameEs,
             mood: tenses.mood,
             example: tenses.englishExample,
-            verbEnglish: verbs.english,
+            gloss: verbs.english, // the verb's meaning, in the learner's language
           })
           .from(skills)
           .innerJoin(tenses, eq(tenses.id, skills.tenseId))
@@ -234,15 +236,15 @@ export async function getSessionPlan(
     if (p.kind === "form") {
       const f = forms.get(p.skillId);
       if (!f) return [];
-      const labels = f.mood === "imperative" ? IMPERATIVE_PERSON_LABELS : PERSON_LABELS;
+      const labels = f.mood === "imperative" ? course.imperativePersonLabels : course.personLabels;
       return [
         {
           key: `${i}`,
           kind: "form",
           skillId: p.skillId,
           infinitive: f.infinitive!,
-          verbEnglish: f.verbEnglish.split(/[;,]/)[0],
-          tense: f.tense,
+          gloss: f.gloss.split(/[;,]/)[0],
+          tense: tenseName(f, course.from),
           tenseExample: f.example,
           person: labels[f.person as Person],
         },
@@ -262,12 +264,12 @@ export async function loadFormExercise(skillId: string): Promise<FormExercise | 
   const all = await db.select().from(verbForms).where(eq(verbForms.infinitive, skill.infinitive));
   const expected = all.find((f) => f.tenseId === skill.tenseId && f.person === skill.person);
   if (!expected) return null;
-  const known = all.map((f) => ({ tenseId: f.tenseId as TenseId, person: f.person, form: f.form, alternates: f.alternates }));
+  const known = all.map((f) => ({ tenseId: f.tenseId, person: f.person, form: f.form, alternates: f.alternates }));
   return {
     skillId,
     infinitive: skill.infinitive,
     expected: {
-      tenseId: expected.tenseId as TenseId,
+      tenseId: expected.tenseId,
       person: expected.person,
       form: expected.form,
       alternates: expected.alternates,

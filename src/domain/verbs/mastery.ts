@@ -1,4 +1,4 @@
-import type { Person } from "@/content/persons";
+import type { Person } from "@/courses/es_for_en/persons";
 
 // The verb challenge: correct answers for a verb in a tense earn levels. Repetition is the
 // point — a verb is mastered once every one of its tenses has 50 right.

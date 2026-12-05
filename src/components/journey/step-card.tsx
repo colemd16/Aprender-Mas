@@ -7,6 +7,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { CHECKPOINT_PASS, CHECKPOINT_SIZE } from "@/domain/progress/rules";
 import type { Dictionary } from "@/i18n";
 import { getT } from "@/i18n/server";
+import type { LanguageCode } from "@/domain/languages";
 
 const Arrow = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -23,12 +24,14 @@ export async function StepCard({
   last,
   solid,
   sessions,
+  lang,
 }: {
   step: JourneyStep;
   index: number;
   last: boolean;
   solid: number;
   sessions: number;
+  lang: LanguageCode; // the practiced language, which step titles are written in
 }) {
   const t = await getT();
   const label = step.kind === "checkpoint" ? t.journey.checkpoint : t.journey.step(step.position);
@@ -46,14 +49,14 @@ export async function StepCard({
       )}
       <Node step={step} />
       {step.state === "active" ? (
-        <ActiveStep step={step} label={label} solid={solid} sessions={sessions} t={t} />
+        <ActiveStep step={step} label={label} solid={solid} sessions={sessions} t={t} lang={lang} />
       ) : step.state === "done" ? (
         <Link
           href={`/steps/${step.id}`}
           className="flex min-h-[52px] min-w-0 flex-1 items-center justify-between gap-3 rounded-2xl px-1 text-fg no-underline transition-transform duration-200 ease-spring hover:translate-x-1 active:scale-[0.98]"
         >
           <span className="flex min-w-0 flex-col">
-            <span lang="es" className="truncate text-[16px] font-bold tracking-[-0.01em]">
+            <span lang={lang} className="truncate text-[16px] font-bold tracking-[-0.01em]">
               {step.title}
             </span>
             <span className="text-xs text-fg-muted">
@@ -65,7 +68,7 @@ export async function StepCard({
         </Link>
       ) : (
         <div aria-disabled="true" className="flex min-h-[52px] min-w-0 flex-1 flex-col justify-center px-1 text-fg-subtle">
-          <span lang="es" className="truncate text-[16px] font-bold tracking-[-0.01em]">
+          <span lang={lang} className="truncate text-[16px] font-bold tracking-[-0.01em]">
             {step.title}
           </span>
           <span className="text-xs">{label}</span>
@@ -111,7 +114,21 @@ function Node({ step }: { step: JourneyStep }) {
   );
 }
 
-function ActiveStep({ step, label, solid, sessions, t }: { step: JourneyStep; label: string; solid: number; sessions: number; t: Dictionary }) {
+function ActiveStep({
+  step,
+  label,
+  solid,
+  sessions,
+  t,
+  lang,
+}: {
+  step: JourneyStep;
+  label: string;
+  solid: number;
+  sessions: number;
+  t: Dictionary;
+  lang: LanguageCode;
+}) {
   // Picking up where you left off is one tap; a first visit to a step opens its intro.
   const resume = step.kind === "learn" && sessions > 0;
   const dots = step.kind === "learn" ? Math.min(step.skillCount, 12) : 0;
@@ -120,7 +137,7 @@ function ActiveStep({ step, label, solid, sessions, t }: { step: JourneyStep; la
     <div className="glass flex min-w-0 flex-1 flex-col gap-3 rounded-[26px] p-[18px] sm:p-6">
       <div className="flex flex-col gap-1">
         <span className="text-[11px] font-extrabold tracking-[0.08em] text-accent">{label.toUpperCase()} · {t.journey.upNext}</span>
-        <Link href={`/steps/${step.id}`} lang="es" className="text-[22px] leading-tight font-extrabold tracking-[-0.03em] text-fg no-underline hover:text-accent sm:text-[26px]">
+        <Link href={`/steps/${step.id}`} lang={lang} className="text-[22px] leading-tight font-extrabold tracking-[-0.03em] text-fg no-underline hover:text-accent sm:text-[26px]">
           {step.title}
         </Link>
         <span className="text-[13px] text-fg-muted">{stepMeta(step, t)}</span>

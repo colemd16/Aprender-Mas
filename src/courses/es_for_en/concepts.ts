@@ -2,15 +2,7 @@
 // Usage skills are graded in context ("did you pick the right grammar?"), as opposed to
 // form skills ("can you produce this exact form?"), which are generated from the curriculum.
 
-export type UsageSkillDef = { id: string; title: string };
-
-export type ConceptDef = {
-  id: string;
-  title: string;
-  summary: string;
-  explanation: string; // Markdown
-  usageSkills?: UsageSkillDef[];
-};
+import type { ConceptDef } from "../types";
 
 export const CONCEPTS: ConceptDef[] = [
   {

@@ -1,5 +1,8 @@
+"use client";
+
 import type { DiffOp } from "@/domain/grading/diff";
 import { cn } from "@/components/ui/cn";
+import { useTargetLanguage } from "@/i18n/target-context";
 
 const style: Record<DiffOp["op"], string> = {
   same: "",
@@ -12,6 +15,7 @@ const style: Record<DiffOp["op"], string> = {
 // added ones underlined in yellow, accent fixes in blue. Screen readers get the
 // corrected sentence.
 export function TrackedChanges({ ops, corrected, className }: { ops: DiffOp[]; corrected: string; className?: string }) {
+  const lang = useTargetLanguage();
   // Consecutive letters with the same change are grouped so the lines read as words.
   const runs: { op: DiffOp["op"]; text: string }[] = [];
   for (const o of ops) {
@@ -20,7 +24,7 @@ export function TrackedChanges({ ops, corrected, className }: { ops: DiffOp[]; c
     else runs.push({ op: o.op, text: o.char });
   }
   return (
-    <p lang="es" aria-label={corrected} className={cn("m-0", className)}>
+    <p lang={lang} aria-label={corrected} className={cn("m-0", className)}>
       {runs.map((r, i) => (
         <span key={i} aria-hidden="true" className={style[r.op]}>
           {r.text}

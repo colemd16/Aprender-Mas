@@ -1,4 +1,4 @@
-import { TENSES } from "@/content/tenses";
+import { TENSES } from "@/courses/es_for_en/tenses";
 
 // Text color for a verb challenge level (null: not started).
 export function levelTone(level: string | null) {

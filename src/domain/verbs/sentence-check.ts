@@ -2,7 +2,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { accentKey, compareKey } from "@/domain/grading/normalize";
-import { USAGE_NOTES } from "@/domain/usage-notes";
+import { USAGE_NOTES } from "@/courses/es_for_en/usage-notes";
 
 // "Use it in a sentence" in the verb challenge: the learner writes any sentence with the
 // form they just conjugated, and gets a friendly check — does it make sense, does the form
