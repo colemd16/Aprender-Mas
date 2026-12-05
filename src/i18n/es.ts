@@ -33,6 +33,9 @@ export const es: Dictionary = {
     masterOne: (n) => `Domina uno: ${n} aciertos en cada tiempo`,
     reviewsDue: (n) => `${plural(n, "repaso pendiente", "repasos pendientes")}`,
     reviewsHint: "Habilidades para refrescar, mezcladas en tu próxima sesión",
+    journeySoonBadge: "RUTA",
+    journeySoon: "Muy pronto",
+    journeySoonBody: "Todavía estamos escribiendo los niveles de este curso. Los verbos ya están listos.",
   },
   journey: {
     title: "Ruta",
@@ -61,6 +64,9 @@ export const es: Dictionary = {
     starting: "Empezando",
     takeCheckpoint: "Hacer la prueba",
     startStep: "Empezar este paso",
+    emptyTitle: "La ruta está en camino",
+    emptyBody: "Todavía estamos escribiendo los niveles de este curso. Mientras tanto, la pestaña de verbos ya está lista.",
+    emptyCta: "Practicar verbos",
   },
   review: {
     title: "Repaso",

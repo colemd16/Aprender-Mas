@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { LevelTrack } from "@/components/journey/level-track";
 import { StepCard } from "@/components/journey/step-card";
+import { ButtonLink } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { Pill } from "@/components/ui/pill";
 import { getJourney } from "@/data/journey";
@@ -25,6 +26,7 @@ async function Journey({ searchParams }: { searchParams: PageProps<"/[lang]/jour
   const course = await requireCourse(user.id);
   const [journey, t] = await Promise.all([getJourney(user.id, course.id, Number(level) || undefined), getT()]);
   const { currentLevel, viewedLevel, steps, activeStep } = journey;
+  if (!currentLevel || !viewedLevel) return <EmptyJourney title={t.journey.title} empty={t.journey} />;
   const learnSteps = steps.filter((s) => s.kind === "learn").length;
   const pastLevel = viewedLevel.id !== currentLevel.id;
 
@@ -125,6 +127,22 @@ async function JourneySkeleton() {
         <div key={i} className={cn(block, "h-[52px] rounded-2xl")} />
       ))}
       <div className={cn(block, "h-[180px] rounded-[26px]")} />
+    </main>
+  );
+}
+
+// A course whose levels aren't written yet: say so, and point to what's ready.
+function EmptyJourney({ title, empty }: { title: string; empty: { emptyTitle: string; emptyBody: string; emptyCta: string } }) {
+  return (
+    <main className="mx-auto flex w-full max-w-[720px] flex-col gap-5 px-5 pt-6 sm:gap-7 sm:px-8 sm:pt-10">
+      <h1 className="m-0 animate-rise text-[38px] leading-none font-extrabold tracking-[-0.045em] sm:text-[52px]">{title}</h1>
+      <section className="glass flex animate-rise flex-col items-start gap-4 rounded-[28px] p-6 [animation-delay:60ms] sm:p-8">
+        <h2 className="m-0 text-[26px] leading-tight font-extrabold tracking-[-0.035em]">{empty.emptyTitle}</h2>
+        <p className="m-0 text-[15px] leading-relaxed text-fg-soft">{empty.emptyBody}</p>
+        <ButtonLink href="/verbs" size="lg">
+          {empty.emptyCta} <span aria-hidden="true">→</span>
+        </ButtonLink>
+      </section>
     </main>
   );
 }

@@ -15,7 +15,8 @@ test("each language someone can say they speak has at least one course listed", 
 
 test("only ready courses can be started", () => {
   assert.equal(courseReady("en", "es"), true);
-  assert.equal(courseReady("es", "en"), false);
+  assert.equal(courseReady("es", "en"), true);
+  // No such course: someone doesn't learn the language they speak.
   assert.equal(courseReady("en", "en"), false);
 });
 

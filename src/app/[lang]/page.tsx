@@ -78,48 +78,57 @@ async function Paths() {
 
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
-      <Link
-        href="/journey"
-        className={`${card} gap-4 bg-accent text-white shadow-[0_22px_44px_-14px_rgb(51_70_255/0.6)] [animation-delay:80ms]`}
-      >
-        <span aria-hidden="true" className="absolute -top-9 -right-2 text-[170px] leading-none font-extrabold tracking-[-0.08em] text-white/10">
-          {String(currentLevel.id).padStart(2, "0")}
-        </span>
-        <div className="relative flex items-start justify-between gap-3">
-          <div className="flex min-w-0 flex-col gap-1.5">
-            <span className="self-start rounded-full bg-white/20 px-2.5 py-1 text-[11px] font-bold tracking-[0.08em]">{t.home.journeyBadge(currentLevel.id)}</span>
-            <span className="text-[30px] leading-[1.05] font-extrabold tracking-[-0.035em]">{currentLevel.title}</span>
-            <span className="text-sm text-white/85">
-              {activeStep ? (
-                <>
-                  {activeStep.kind === "checkpoint" ? t.home.nextCheckpoint : t.home.nextStep}
-                  {activeStep.kind === "learn" && (
-                    <span lang={course.to} className="font-bold text-white">
-                      {activeStep.title}
-                    </span>
-                  )}
-                </>
-              ) : (
-                t.home.allDone
-              )}
+      {currentLevel ? (
+        <Link
+          href="/journey"
+          className={`${card} gap-4 bg-accent text-white shadow-[0_22px_44px_-14px_rgb(51_70_255/0.6)] [animation-delay:80ms]`}
+        >
+          <span aria-hidden="true" className="absolute -top-9 -right-2 text-[170px] leading-none font-extrabold tracking-[-0.08em] text-white/10">
+            {String(currentLevel.id).padStart(2, "0")}
+          </span>
+          <div className="relative flex items-start justify-between gap-3">
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <span className="self-start rounded-full bg-white/20 px-2.5 py-1 text-[11px] font-bold tracking-[0.08em]">{t.home.journeyBadge(currentLevel.id)}</span>
+              <span className="text-[30px] leading-[1.05] font-extrabold tracking-[-0.035em]">{currentLevel.title}</span>
+              <span className="text-sm text-white/85">
+                {activeStep ? (
+                  <>
+                    {activeStep.kind === "checkpoint" ? t.home.nextCheckpoint : t.home.nextStep}
+                    {activeStep.kind === "learn" && (
+                      <span lang={course.to} className="font-bold text-white">
+                        {activeStep.title}
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  t.home.allDone
+                )}
+              </span>
+            </div>
+            <div className="relative size-16 flex-none">
+              <ProgressRing value={share} size={64} stroke={7} color="#fff" track="rgb(255 255 255 / 0.22)" label={t.common.skillsSolid(journey.solidSkills, journey.totalSkills)} />
+              <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center text-[15px] font-extrabold">
+                {Math.round(share * 100)}%
+              </span>
+            </div>
+          </div>
+          <div className="relative mt-auto flex flex-wrap items-center justify-between gap-3">
+            <span className="inline-flex h-12 items-center gap-2 rounded-full bg-white px-5 text-[15px] font-extrabold text-accent-strong">
+              {t.home.continue} <Arrow />
+            </span>
+            <span className="text-[13px] font-semibold text-white/85">
+              {t.home.solidCount(journey.solidSkills, journey.totalSkills)}
             </span>
           </div>
-          <div className="relative size-16 flex-none">
-            <ProgressRing value={share} size={64} stroke={7} color="#fff" track="rgb(255 255 255 / 0.22)" label={t.common.skillsSolid(journey.solidSkills, journey.totalSkills)} />
-            <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center text-[15px] font-extrabold">
-              {Math.round(share * 100)}%
-            </span>
-          </div>
+        </Link>
+      ) : (
+        // A course whose levels aren't written yet.
+        <div className={`${card} gap-3 bg-accent/85 text-white shadow-[0_22px_44px_-14px_rgb(51_70_255/0.45)] [animation-delay:80ms]`}>
+          <span className="self-start rounded-full bg-white/20 px-2.5 py-1 text-[11px] font-bold tracking-[0.08em]">{t.home.journeySoonBadge}</span>
+          <span className="text-[30px] leading-[1.05] font-extrabold tracking-[-0.035em]">{t.home.journeySoon}</span>
+          <span className="text-sm text-white/85">{t.home.journeySoonBody}</span>
         </div>
-        <div className="relative mt-auto flex flex-wrap items-center justify-between gap-3">
-          <span className="inline-flex h-12 items-center gap-2 rounded-full bg-white px-5 text-[15px] font-extrabold text-accent-strong">
-            {t.home.continue} <Arrow />
-          </span>
-          <span className="text-[13px] font-semibold text-white/85">
-            {t.home.solidCount(journey.solidSkills, journey.totalSkills)}
-          </span>
-        </div>
-      </Link>
+      )}
 
       <Link
         href="/verbs"

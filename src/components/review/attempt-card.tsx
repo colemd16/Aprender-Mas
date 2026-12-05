@@ -4,9 +4,9 @@ import type { ReviewedAttempt } from "@/data/history";
 import { cn } from "@/components/ui/cn";
 import { Dot, Pill } from "@/components/ui/pill";
 import { Explanation } from "@/components/practice/explanation";
-import { useT } from "@/i18n/client";
+import { useLocale, useT } from "@/i18n/client";
+import { useTargetLanguage, useTargetVoice } from "@/i18n/target-context";
 import { TrackedChanges } from "./tracked-changes";
-import { useTargetLanguage } from "@/i18n/target-context";
 
 const verdictStyle = {
   correct: "bg-ok/12 text-ok",
@@ -18,9 +18,10 @@ const verdictStyle = {
 // why, and anything you asked about it afterwards.
 export function AttemptCard({ attempt, number }: { attempt: ReviewedAttempt; number: number }) {
   const lang = useTargetLanguage();
+  const locale = useLocale();
   const t = useT();
-  // "¡Exacto!" is the Spanish course's own praise, in the language being learned.
-  const verdict = { correct: "¡Exacto!", acceptable: t.attempt.acceptable, incorrect: t.attempt.missed }[attempt.verdict];
+  // A perfect answer is praised in the language being learned ("¡Exacto!", "Exactly!").
+  const verdict = { correct: useTargetVoice().exact, acceptable: t.attempt.acceptable, incorrect: t.attempt.missed }[attempt.verdict];
   const changed = attempt.diff.some((d) => d.op !== "same");
 
   return (
@@ -34,7 +35,8 @@ export function AttemptCard({ attempt, number }: { attempt: ReviewedAttempt; num
         <span className={cn("rounded-full px-3 py-1 text-xs font-semibold", verdictStyle[attempt.verdict])}>{verdict}</span>
       </header>
 
-      <h3 lang={attempt.kind === "form" ? "es" : "en"} className="m-0 text-lg leading-snug font-semibold tracking-[-0.01em]">
+      {/* A drill asks in the language practiced; a sentence prompt is in the learner's own. */}
+      <h3 lang={attempt.kind === "form" ? lang : locale} className="m-0 text-lg leading-snug font-semibold tracking-[-0.01em]">
         {attempt.prompt}
       </h3>
 

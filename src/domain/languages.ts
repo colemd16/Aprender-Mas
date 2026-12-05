@@ -28,7 +28,7 @@ export type Course = { id: CourseId; from: LanguageCode; to: LanguageCode; avail
 
 export const COURSES: Course[] = [
   { id: "es_for_en", from: "en", to: "es", available: true },
-  { id: "en_for_es", from: "es", to: "en", available: false },
+  { id: "en_for_es", from: "es", to: "en", available: true },
 ];
 
 // The course for someone who speaks `from` and is learning `to`, if there is one.

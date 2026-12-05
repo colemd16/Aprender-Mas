@@ -18,8 +18,9 @@ export type JourneyLevel = CurriculumLevel & { state: LevelState };
 
 export type Journey = {
   levels: JourneyLevel[];
-  currentLevel: JourneyLevel; // where the learner is
-  viewedLevel: JourneyLevel; // the level being shown (the current one unless another unlocked one was picked)
+  // Both null only in a course whose levels aren't written yet.
+  currentLevel: JourneyLevel | null; // where the learner is
+  viewedLevel: JourneyLevel | null; // the level being shown (the current one unless another unlocked one was picked)
   steps: JourneyStep[]; // the viewed level's steps
   activeStep: JourneyStep | null; // null once every step is done, or when viewing another level
 };
@@ -42,6 +43,7 @@ export function stepState(steps: OrderedStep[], completed: Set<string>, stepId: 
 // The active step's level is the current one; levels before it are done, levels after are
 // locked. Any unlocked level can be viewed; a locked one shows the current level instead.
 export function buildJourney(levels: CurriculumLevel[], steps: CurriculumStep[], completed: Set<string>, viewLevelId?: number): Journey {
+  if (!levels.length) return { levels: [], currentLevel: null, viewedLevel: null, steps: [], activeStep: null };
   const ordered = [...steps].sort((a, b) => a.levelId - b.levelId || a.position - b.position);
   const active = findActiveStep(ordered, completed);
   const currentLevelId = active?.levelId ?? Math.max(...levels.map((l) => l.id));

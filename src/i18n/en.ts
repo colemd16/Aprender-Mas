@@ -32,6 +32,9 @@ export const en = {
     masterOne: (n: number) => `Master one: ${n} right in every tense`,
     reviewsDue: (n: number) => `${plural(n, "review", "reviews")} due`,
     reviewsHint: "Skills to refresh, mixed into your next session",
+    journeySoonBadge: "JOURNEY",
+    journeySoon: "Coming soon",
+    journeySoonBody: "This course's levels are still being written. Verbs are ready now.",
   },
   journey: {
     title: "Journey",
@@ -60,6 +63,9 @@ export const en = {
     starting: "Starting",
     takeCheckpoint: "Take the checkpoint",
     startStep: "Start this step",
+    emptyTitle: "The journey is on its way",
+    emptyBody: "This course's levels are still being written. In the meantime, the Verbs tab is ready.",
+    emptyCta: "Practice verbs",
   },
   review: {
     title: "Review",
