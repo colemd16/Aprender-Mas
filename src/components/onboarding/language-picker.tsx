@@ -1,47 +1,14 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { startLearning } from "@/app/settings/actions";
+import { startLearning } from "@/app/[lang]/settings/actions";
 import { cn } from "@/components/ui/cn";
 import { Mark } from "@/components/ui/wordmark";
 import { flag, SPOKEN_IN, type Country, type CountryCode } from "@/domain/countries";
 import { coursesFor, LANGUAGE_CODES, LANGUAGES, languageName, type LanguageCode } from "@/domain/languages";
-import { CountryList, type CountryListCopy } from "./country-list";
-
-// After the first question, everything is in the language they just said they speak.
-const COPY: Record<
-  LanguageCode,
-  { country: string; countryHint: string; list: CountryListCopy; title: string; hint: string; soon: string; none: string; start: string; next: string; back: string; pick: string; pickCountry: string }
-> = {
-  en: {
-    country: "Where are you from?",
-    countryHint: "Your flag goes on your profile.",
-    list: { search: "Find your country", suggested: "Suggested", all: "All countries", none: (q) => `No country matches “${q}”.` },
-    title: "What do you want to learn?",
-    hint: "Pick a language. You can add more later in Settings.",
-    soon: "Coming soon",
-    none: "We're still building the courses for English speakers. Check back soon!",
-    start: "Start learning",
-    next: "Next",
-    back: "Back",
-    pick: "Pick a language",
-    pickCountry: "Pick your country",
-  },
-  es: {
-    country: "¿De dónde eres?",
-    countryHint: "Tu bandera aparece en tu perfil.",
-    list: { search: "Busca tu país", suggested: "Sugeridos", all: "Todos los países", none: (q) => `Ningún país coincide con “${q}”.` },
-    title: "¿Qué quieres aprender?",
-    hint: "Elige un idioma. Puedes agregar más después en Ajustes.",
-    soon: "Muy pronto",
-    none: "Todavía estamos preparando el curso de inglés. ¡Vuelve pronto!",
-    start: "Empezar",
-    next: "Siguiente",
-    back: "Atrás",
-    pick: "Elige un idioma",
-    pickCountry: "Elige tu país",
-  },
-};
+import { DICTIONARIES } from "@/i18n";
+import { useLocale } from "@/i18n/client";
+import { CountryList } from "./country-list";
 
 const Arrow = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -136,7 +103,10 @@ export function LanguagePicker({
   // A beat to see the choice light up, then on.
   const goSoon = (to: number) => window.setTimeout(() => go(to), 260);
 
-  const copy = native ? COPY[native] : COPY.en;
+  // After the first question, everything is in the language they just said they speak.
+  const locale = useLocale();
+  const dict = DICTIONARIES[native ?? locale];
+  const copy = { ...dict.welcome, back: dict.common.back, next: dict.common.next };
   const courses = native ? coursesFor(native) : [];
   const ready = native ? readyFor(native) : [];
 
@@ -212,7 +182,7 @@ export function LanguagePicker({
                   setCountry(code);
                   goSoon(2);
                 }}
-                copy={copy.list}
+                copy={dict.countries}
               />
             </div>
           </>

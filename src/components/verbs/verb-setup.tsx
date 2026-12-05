@@ -237,7 +237,7 @@ function PickVerbs({ verbs, picked, onChange }: { verbs: VerbListItem[]; picked:
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 sm:-mx-8 sm:px-8">
+      <div className="-mx-5 flex gap-2 overflow-x-auto px-5 sm:-mx-8 sm:px-8">
         {GROUPS.map((g) => {
           const members = verbs.filter(g.test).map((v) => v.infinitive);
           if (!members.length) return null;
@@ -383,7 +383,7 @@ function PickTenses({ taught, tenses, onChange }: { taught: TenseId[]; tenses: s
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 sm:-mx-8 sm:px-8">
+      <div className="-mx-5 flex gap-2 overflow-x-auto px-5 sm:-mx-8 sm:px-8">
         {taught.length > 0 && (
           <button
             type="button"

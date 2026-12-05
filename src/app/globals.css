@@ -176,6 +176,15 @@ html {
   overscroll-behavior: none;
 }
 
+/* No scrollbars anywhere, as in a native app: the page, sheets and sideways rows all
+   still scroll by swipe, trackpad and wheel. */
+* {
+  scrollbar-width: none;
+}
+::-webkit-scrollbar {
+  display: none;
+}
+
 body {
   color: var(--color-fg);
   font-family: var(--font-sans);
@@ -184,13 +193,6 @@ body {
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
-/* Rows that scroll sideways with a swipe, without a scrollbar showing. */
-@utility no-scrollbar {
-  scrollbar-width: none;
-  &::-webkit-scrollbar {
-    display: none;
-  }
-}
 
 /* On phones a screen's pinned action floats just above the tab bar. */
 @media (width < 40rem) {

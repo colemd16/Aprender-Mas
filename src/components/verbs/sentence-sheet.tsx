@@ -1,7 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState, useTransition } from "react";
-import { checkVerbSentence, verbExample, type SentenceFeedback } from "@/app/verbs/actions";
+import { checkVerbSentence, verbExample, type SentenceFeedback } from "@/app/[lang]/verbs/actions";
 import type { VerbCard } from "@/data/verbs";
 import { Explanation } from "@/components/practice/explanation";
 import { Morph } from "@/components/practice/morph";

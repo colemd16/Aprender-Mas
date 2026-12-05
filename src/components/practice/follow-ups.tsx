@@ -1,5 +1,8 @@
 "use client";
 
+import { useT } from "@/i18n/client";
+import { useTargetVoice } from "@/i18n/target-context";
+
 import { useLayoutEffect, useRef, useState } from "react";
 import { cn } from "@/components/ui/cn";
 import { Dot } from "@/components/ui/pill";
@@ -10,6 +13,8 @@ type Exchange = { question: string; answer: string; streaming: boolean };
 
 // Up to three questions about this answer's feedback, each answered as it's written.
 export function FollowUps({ attemptId }: { attemptId: string }) {
+  const t = useT();
+  const voice = useTargetVoice();
   const [exchanges, setExchanges] = useState<Exchange[]>([]);
   const [question, setQuestion] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -41,7 +46,7 @@ export function FollowUps({ attemptId }: { attemptId: string }) {
         body: JSON.stringify({ attemptId, question: q }),
       });
       if (!res.ok || !res.body) {
-        const message = (await res.json().catch(() => null))?.error ?? "Couldn't ask that right now — try again.";
+        const message = (await res.json().catch(() => null))?.error ?? t.followUps.failed;
         setExchanges((list) => list.slice(0, index));
         setQuestion(q);
         setError(message);
@@ -57,12 +62,12 @@ export function FollowUps({ attemptId }: { attemptId: string }) {
     } catch {
       setExchanges((list) => list.slice(0, index));
       setQuestion(q);
-      setError("Lost the connection — try asking again.");
+      setError(t.followUps.offline);
     }
   }
 
   return (
-    <section aria-label="Ask about this answer" className="flex flex-col gap-3">
+    <section aria-label={t.followUps.label} className="flex flex-col gap-3">
       {exchanges.map((e, i) => (
         <div key={i} className="flex animate-pop flex-col gap-3">
           <p className="m-0 self-end rounded-2xl rounded-br-md bg-accent/12 px-4 py-2.5 text-[15px] text-accent-strong">{e.question}</p>
@@ -91,7 +96,7 @@ export function FollowUps({ attemptId }: { attemptId: string }) {
           }}
         >
           <label htmlFor={`follow-up-${attemptId}`} className="sr-only">
-            Ask a question about this answer
+            {t.followUps.inputLabel}
           </label>
           <textarea
             id={`follow-up-${attemptId}`}
@@ -108,14 +113,14 @@ export function FollowUps({ attemptId }: { attemptId: string }) {
                 ask();
               }
             }}
-            placeholder={exchanges.length ? "Ask another question…" : "Ask why… e.g. “why not estuvimos?”"}
+            placeholder={exchanges.length ? t.followUps.another : t.followUps.askWhy(voice.askExample)}
             className="block min-w-0 flex-1 resize-none overflow-hidden bg-transparent py-2 text-base leading-normal text-fg outline-none placeholder:text-fg-faint"
           />
           <span className="flex-none self-center font-mono text-xs text-fg-subtle">{left} left</span>
           <button
             type="submit"
             disabled={!question.trim() || streaming}
-            aria-label="Ask"
+            aria-label={t.followUps.ask}
             className="flex size-10 flex-none cursor-pointer items-center justify-center rounded-xl bg-accent/15 text-accent-strong transition-[transform,background] duration-200 ease-spring hover:-translate-y-px hover:bg-accent/25 disabled:cursor-default disabled:opacity-40 disabled:hover:translate-y-0"
           >
             <svg

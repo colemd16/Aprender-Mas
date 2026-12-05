@@ -2,6 +2,7 @@ import { getAttemptForFollowUp, saveFollowUp } from "@/data/follow-ups";
 import { buildFollowUpMessages, MAX_FOLLOW_UPS, MAX_QUESTION_LENGTH, TUTOR_SYSTEM_PROMPT } from "@/domain/tutor/follow-up";
 import { anthropic, TUTOR_MODEL } from "@/lib/anthropic";
 import { getCurrentUser } from "@/lib/auth";
+import { getActionT } from "@/i18n/action";
 
 // Streams the tutor's answer to a follow-up question as plain text. A Route Handler
 // rather than a Server Action, because Server Actions can't stream text as it's written.
@@ -10,10 +11,10 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as { attemptId?: unknown; question?: unknown } | null;
   const attemptId = typeof body?.attemptId === "string" ? body.attemptId : "";
   const question = typeof body?.question === "string" ? body.question.trim().slice(0, MAX_QUESTION_LENGTH) : "";
-  if (!attemptId || !question) return Response.json({ error: "Ask a question first." }, { status: 400 });
+  if (!attemptId || !question) return Response.json({ error: (await getActionT()).errors.askFirst }, { status: 400 });
 
   const found = await getAttemptForFollowUp(user.id, attemptId);
-  if (!found) return Response.json({ error: "That answer isn't available." }, { status: 404 });
+  if (!found) return Response.json({ error: (await getActionT()).errors.answerGone }, { status: 404 });
   if (found.history.length >= MAX_FOLLOW_UPS) return Response.json({ error: `That's all ${MAX_FOLLOW_UPS} questions for this one.` }, { status: 409 });
 
   const stream = anthropic().messages.stream({

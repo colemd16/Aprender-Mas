@@ -11,9 +11,9 @@ import { findActiveStep } from "@/domain/progress/journey";
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Executor = typeof db | Tx;
 
-export async function startSession(userId: string, kind: "learn" | "review" | "checkpoint", stepId: string | null, tx: Executor = db) {
+export async function startSession(userId: string, courseId: string, kind: "learn" | "review" | "checkpoint", stepId: string | null, tx: Executor = db) {
   return tx.transaction(async (t) => {
-    const [session] = await t.insert(sessions).values({ userId, kind, stepId }).returning({ id: sessions.id });
+    const [session] = await t.insert(sessions).values({ userId, courseId, kind, stepId }).returning({ id: sessions.id });
     if (stepId) await t.insert(stepProgress).values({ userId, stepId }).onConflictDoNothing();
     return session.id;
   });
@@ -134,16 +134,17 @@ export async function recordAttempt(userId: string, input: AttemptInput, tx: Exe
         .onConflictDoUpdate({ target: [skillStates.userId, skillStates.skillId], set: toRow(userId, skillId, next) });
     }
 
-    const completedStepId = await completeActiveStepIfSolid(t, userId, now);
+    const [{ courseId }] = await t.select({ courseId: sessions.courseId }).from(sessions).where(and(eq(sessions.id, input.sessionId), eq(sessions.userId, userId)));
+    const completedStepId = await completeActiveStepIfSolid(t, userId, courseId, now);
     return { attemptId: attempt.id, newlySolid, completedStepId };
   });
 }
 
-// Completes the learner's active step once every skill it teaches is solid.
+// Completes the learner's active step in a course once every skill it teaches is solid.
 // Checkpoints aren't completed this way — passing the checkpoint completes them.
-async function completeActiveStepIfSolid(t: Executor, userId: string, now: Date) {
+async function completeActiveStepIfSolid(t: Executor, userId: string, courseId: string, now: Date) {
   const [allSteps, completedRows] = await Promise.all([
-    t.select({ id: steps.id, levelId: steps.levelId, position: steps.position, kind: steps.kind }).from(steps),
+    t.select({ id: steps.id, levelId: steps.levelId, position: steps.position, kind: steps.kind }).from(steps).where(eq(steps.courseId, courseId)),
     t.select({ stepId: stepProgress.stepId }).from(stepProgress).where(and(eq(stepProgress.userId, userId), eq(stepProgress.status, "completed"))),
   ]);
   const active = findActiveStep(allSteps, new Set(completedRows.map((r) => r.stepId)));

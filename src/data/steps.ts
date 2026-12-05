@@ -12,6 +12,7 @@ export async function getStepIntro(userId: string, stepId: string) {
   const [step] = await db
     .select({
       id: steps.id,
+      courseId: steps.courseId,
       title: steps.title,
       kind: steps.kind,
       position: steps.position,
@@ -22,13 +23,13 @@ export async function getStepIntro(userId: string, stepId: string) {
       explanation: concepts.explanation,
     })
     .from(steps)
-    .innerJoin(levels, eq(levels.id, steps.levelId))
+    .innerJoin(levels, and(eq(levels.courseId, steps.courseId), eq(levels.id, steps.levelId)))
     .leftJoin(concepts, eq(concepts.id, steps.conceptId))
     .where(eq(steps.id, stepId));
   if (!step) return null;
 
   const [allSteps, completedRows, skillRows, formRows] = await Promise.all([
-    db.select({ id: steps.id, levelId: steps.levelId, position: steps.position, title: steps.title, kind: steps.kind }).from(steps).orderBy(asc(steps.levelId), asc(steps.position)),
+    db.select({ id: steps.id, levelId: steps.levelId, position: steps.position, title: steps.title, kind: steps.kind }).from(steps).where(eq(steps.courseId, step.courseId)).orderBy(asc(steps.levelId), asc(steps.position)),
     db.select({ stepId: stepProgress.stepId }).from(stepProgress).where(and(eq(stepProgress.userId, userId), eq(stepProgress.status, "completed"))),
     db
       .select({ id: skills.id, kind: skills.kind, title: skills.title })

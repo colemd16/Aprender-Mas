@@ -1,13 +1,14 @@
 "use client";
 
 import { useOptimistic, useRef, useState, useTransition } from "react";
-import { addLanguage, removeAvatar, setCountry, setNativeLanguage, switchLanguage, uploadAvatar } from "@/app/settings/actions";
+import { addLanguage, removeAvatar, setCountry, setNativeLanguage, switchLanguage, uploadAvatar } from "@/app/[lang]/settings/actions";
 import { CountryList } from "@/components/onboarding/country-list";
 import { Avatar } from "@/components/ui/avatar";
 import { cn } from "@/components/ui/cn";
 import { Sheet } from "@/components/ui/sheet";
 import { flag, SPOKEN_IN, type Country, type CountryCode } from "@/domain/countries";
-import { coursesFor, LANGUAGE_CODES, LANGUAGES, type LanguageCode } from "@/domain/languages";
+import { coursesFor, LANGUAGE_CODES, LANGUAGES, languageName, type LanguageCode } from "@/domain/languages";
+import { useLocale, useT } from "@/i18n/client";
 
 const smallButton =
   "inline-flex h-9 flex-none cursor-pointer items-center rounded-full px-4 text-[13px] font-bold transition-[transform,opacity] duration-200 ease-spring active:scale-95 disabled:cursor-default disabled:opacity-50";
@@ -32,6 +33,8 @@ function Tile({ code, on }: { code: LanguageCode; on: boolean }) {
 export function LanguagesPanel({ native, languages, active }: { native: LanguageCode; languages: LanguageCode[]; active: LanguageCode | null }) {
   const [pending, startTransition] = useTransition();
   const [shown, setShown] = useOptimistic(active);
+  const t = useT();
+  const locale = useLocale();
   const more = coursesFor(native).filter((c) => !languages.includes(c.to));
 
   const act = (code: LanguageCode, action: (code: LanguageCode) => Promise<void>) =>
@@ -49,16 +52,16 @@ export function LanguagesPanel({ native, languages, active }: { native: Language
             <li key={code} className="glass-subtle flex items-center gap-3.5 rounded-[22px] px-3.5 py-3">
               <Tile code={code} on={on} />
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="text-[17px] font-bold tracking-[-0.01em]">{LANGUAGES[code].name}</span>
+                <span className="text-[17px] font-bold tracking-[-0.01em]">{languageName(code, locale)}</span>
                 <span lang={code} className="text-[13px] text-fg-muted">
                   {LANGUAGES[code].native}
                 </span>
               </span>
               {on ? (
-                <span className="flex-none rounded-full bg-ok/12 px-3 py-1.5 text-xs font-bold text-ok">Practicing</span>
+                <span className="flex-none rounded-full bg-ok/12 px-3 py-1.5 text-xs font-bold text-ok">{t.settings.practicing}</span>
               ) : (
                 <button type="button" disabled={pending} onClick={() => act(code, switchLanguage)} className={cn(smallButton, "border border-white bg-white text-fg")}>
-                  Switch
+                  {t.settings.switch}
                 </button>
               )}
             </li>
@@ -68,21 +71,21 @@ export function LanguagesPanel({ native, languages, active }: { native: Language
 
       {more.length > 0 && (
         <>
-          <h3 className="m-0 mt-3 text-[13px] font-bold tracking-[0.06em] text-fg-muted uppercase">Add a language</h3>
+          <h3 className="m-0 mt-3 text-[13px] font-bold tracking-[0.06em] text-fg-muted uppercase">{t.settings.addLanguage}</h3>
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {more.map((c) => (
               <li key={c.to} className={cn("flex items-center gap-3.5 rounded-[22px] border border-dashed border-ink/15 px-3.5 py-3", !c.available && "opacity-70")}>
                 <Tile code={c.to} on={false} />
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="text-[17px] font-bold tracking-[-0.01em]">{LANGUAGES[c.to].name}</span>
-                  <span className="text-[13px] text-fg-muted">Taught in {LANGUAGES[native].name}</span>
+                  <span className="text-[17px] font-bold tracking-[-0.01em]">{languageName(c.to, locale)}</span>
+                  <span className="text-[13px] text-fg-muted">{t.settings.taughtIn(languageName(native, locale))}</span>
                 </span>
                 {c.available ? (
                   <button type="button" disabled={pending} onClick={() => act(c.to, addLanguage)} className={cn(smallButton, "glow-accent bg-accent text-white")}>
-                    Add
+                    {t.settings.add}
                   </button>
                 ) : (
-                  <span className="flex-none rounded-full bg-ink/6 px-3 py-1.5 text-xs font-bold text-fg-muted">Coming soon</span>
+                  <span className="flex-none rounded-full bg-ink/6 px-3 py-1.5 text-xs font-bold text-fg-muted">{t.settings.comingSoon}</span>
                 )}
               </li>
             ))}
@@ -120,6 +123,8 @@ export function AboutPanel({
   const [shownCountry, setShownCountry] = useOptimistic(country);
   const [shownNative, setShownNative] = useOptimistic(native);
   const [picking, setPicking] = useState<"country" | "language" | null>(null);
+  const t = useT();
+  const locale = useLocale();
   // A language they're learning, picked as the one they speak: confirm first.
   const [confirming, setConfirming] = useState<LanguageCode | null>(null);
   const name = shownCountry ? countries.find((c) => c.code === shownCountry)?.name : null;
@@ -143,8 +148,8 @@ export function AboutPanel({
           {shownCountry ? flag(shownCountry) : "🌎"}
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="text-[13px] font-bold text-fg-muted">From</span>
-          <span className="truncate text-[17px] font-bold tracking-[-0.01em]">{name ?? "Add your country"}</span>
+          <span className="text-[13px] font-bold text-fg-muted">{t.settings.from}</span>
+          <span className="truncate text-[17px] font-bold tracking-[-0.01em]">{name ?? t.settings.addCountry}</span>
         </span>
         <Chevron />
       </button>
@@ -152,8 +157,8 @@ export function AboutPanel({
       <button type="button" aria-expanded={picking === "language"} onClick={() => setPicking(picking === "language" ? null : "language")} className={rowClass}>
         <Tile code={shownNative} on={false} />
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="text-[13px] font-bold text-fg-muted">I speak</span>
-          <span className="text-[17px] font-bold tracking-[-0.01em]">{LANGUAGES[shownNative].name}</span>
+          <span className="text-[13px] font-bold text-fg-muted">{t.settings.iSpeak}</span>
+          <span className="text-[17px] font-bold tracking-[-0.01em]">{languageName(shownNative, locale)}</span>
         </span>
         <span className={cn("transition-transform duration-300 ease-spring", picking === "language" && "rotate-90")}>
           <Chevron />
@@ -179,9 +184,9 @@ export function AboutPanel({
               >
                 <span lang={code} className="flex-1 text-[15px] font-bold">
                   {LANGUAGES[code].native}
-                  {LANGUAGES[code].native !== LANGUAGES[code].name && <span className="font-medium text-fg-muted"> · {LANGUAGES[code].name}</span>}
+                  {LANGUAGES[code].native !== languageName(code, locale) && <span className="font-medium text-fg-muted"> · {languageName(code, locale)}</span>}
                 </span>
-                {on && <span className="text-xs font-bold text-accent">Current</span>}
+                {on && <span className="text-xs font-bold text-accent">{t.settings.current}</span>}
               </button>
             );
           })}
@@ -189,23 +194,23 @@ export function AboutPanel({
       )}
 
       {confirming && (
-        <div role="alertdialog" aria-label="Change the language you speak" className="flex animate-rise flex-col gap-3 rounded-[22px] border border-tangerine/30 bg-tangerine/10 p-4">
+        <div role="alertdialog" aria-label={t.settings.changeSpokenLabel} className="flex animate-rise flex-col gap-3 rounded-[22px] border border-tangerine/30 bg-tangerine/10 p-4">
           <p className="m-0 text-[15px] leading-relaxed text-fg-soft">
-            You&apos;re learning {LANGUAGES[confirming].name}. If you speak it, it comes off your list. Your progress stays saved, and it&apos;s back if you change this again.
-            {!remaining(confirming).length && " Then you'll pick a new language to learn."}
+            {t.settings.changeSpokenBody(languageName(confirming, locale))}
+            {!remaining(confirming).length && t.settings.pickNext}
           </p>
           <div className="flex gap-2">
             <button type="button" onClick={() => changeNative(confirming)} className="h-10 cursor-pointer rounded-full bg-fg px-4 text-sm font-bold text-white transition-transform duration-200 ease-spring active:scale-95">
-              I speak {LANGUAGES[confirming].name}
+              {t.settings.confirmSpeak(languageName(confirming, locale))}
             </button>
             <button type="button" onClick={() => setConfirming(null)} className="h-10 cursor-pointer rounded-full border border-white bg-white/80 px-4 text-sm font-bold text-fg-soft transition-transform duration-200 ease-spring active:scale-95">
-              Cancel
+              {t.common.cancel}
             </button>
           </div>
         </div>
       )}
 
-      <Sheet open={picking === "country"} onClose={() => setPicking(null)} title="Where are you from?">
+      <Sheet open={picking === "country"} onClose={() => setPicking(null)} title={t.settings.whereFrom}>
         <CountryList
           countries={countries}
           suggested={SPOKEN_IN[shownNative]}
@@ -217,7 +222,7 @@ export function AboutPanel({
               await setCountry(code);
             });
           }}
-          copy={{ search: "Find your country", suggested: "Suggested", all: "All countries", none: (q) => `No country matches “${q}”.` }}
+          copy={t.countries}
         />
       </Sheet>
     </div>
@@ -251,6 +256,7 @@ function PhotoEditor({ url, country }: { url: string | null; country: CountryCod
   const input = useRef<HTMLInputElement>(null);
   const [pending, startTransition] = useTransition();
   const [shown, setShown] = useOptimistic(url);
+  const t = useT();
   const [error, setError] = useState<string | null>(null);
 
   function pick(file: File | undefined) {
@@ -261,7 +267,7 @@ function PhotoEditor({ url, country }: { url: string | null; country: CountryCod
       try {
         blob = await squareJpeg(file);
       } catch {
-        setError("That photo couldn't be read. Try another one.");
+        setError(t.settings.photoUnreadable);
         return;
       }
       setShown(URL.createObjectURL(blob));
@@ -277,7 +283,7 @@ function PhotoEditor({ url, country }: { url: string | null; country: CountryCod
       <button
         type="button"
         onClick={() => input.current?.click()}
-        aria-label={shown ? "Change photo" : "Add a photo"}
+        aria-label={shown ? t.settings.changePhoto : t.settings.addPhoto}
         className="relative cursor-pointer rounded-full transition-transform duration-300 ease-spring active:scale-95"
       >
         <Avatar url={shown} country={country} size={76} />
@@ -288,7 +294,7 @@ function PhotoEditor({ url, country }: { url: string | null; country: CountryCod
         )}
       </button>
       <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <span className="text-[13px] font-bold text-fg-muted">Profile photo</span>
+        <span className="text-[13px] font-bold text-fg-muted">{t.settings.photo}</span>
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
@@ -296,7 +302,7 @@ function PhotoEditor({ url, country }: { url: string | null; country: CountryCod
             onClick={() => input.current?.click()}
             className="h-9 cursor-pointer rounded-full bg-fg px-4 text-[13px] font-bold text-white transition-[transform,opacity] duration-200 ease-spring active:scale-95 disabled:opacity-50"
           >
-            {shown ? "Change photo" : "Add a photo"}
+            {shown ? t.settings.changePhoto : t.settings.addPhoto}
           </button>
           {shown && (
             <button
@@ -310,7 +316,7 @@ function PhotoEditor({ url, country }: { url: string | null; country: CountryCod
               }
               className="h-9 cursor-pointer rounded-full border border-white bg-white/80 px-4 text-[13px] font-bold text-fg-soft transition-[transform,opacity] duration-200 ease-spring active:scale-95 disabled:opacity-50"
             >
-              Remove
+              {t.settings.removePhoto}
             </button>
           )}
         </div>

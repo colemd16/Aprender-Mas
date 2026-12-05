@@ -94,7 +94,7 @@ export function VerbsHub({ verbs, stats }: { verbs: VerbListItem[]; stats: { sta
           />
         </label>
         {!q && (
-          <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 sm:mx-0 sm:px-0">
+          <div className="-mx-5 flex gap-2 overflow-x-auto px-5 sm:mx-0 sm:px-0">
             {FILTERS.map((f) => (
               <button
                 key={f.id}

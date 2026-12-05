@@ -1,4 +1,3 @@
-import { CHECKPOINT_PASS, CHECKPOINT_SIZE } from "./rules";
 
 export type CurriculumLevel = { id: number; title: string; summary: string };
 export type CurriculumStep = {
@@ -14,7 +13,7 @@ export type CurriculumStep = {
 export type LevelState = "done" | "current" | "locked";
 export type StepState = "done" | "active" | "upcoming";
 
-export type JourneyStep = CurriculumStep & { state: StepState; meta: string; skillCount: number };
+export type JourneyStep = CurriculumStep & { state: StepState; skillCount: number };
 export type JourneyLevel = CurriculumLevel & { state: LevelState };
 
 export type Journey = {
@@ -25,17 +24,6 @@ export type Journey = {
   activeStep: JourneyStep | null; // null once every step is done, or when viewing another level
 };
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
-
-export function stepMeta(step: Pick<CurriculumStep, "kind" | "formSkills" | "usageSkills">) {
-  if (step.kind === "checkpoint") {
-    return `${CHECKPOINT_SIZE} mixed sentences · ${Math.round(CHECKPOINT_PASS * 100)}% to pass`;
-  }
-  const parts: string[] = [];
-  if (step.formSkills) parts.push(plural(step.formSkills, "form"));
-  if (step.usageSkills) parts.push(plural(step.usageSkills, "usage skill"));
-  return parts.join(" · ");
-}
 
 type OrderedStep = Pick<CurriculumStep, "id" | "levelId" | "position">;
 
@@ -73,7 +61,6 @@ export function buildJourney(levels: CurriculumLevel[], steps: CurriculumStep[],
     .map((s): JourneyStep => ({
       ...s,
       state: completed.has(s.id) ? "done" : s.id === active?.id ? "active" : "upcoming",
-      meta: stepMeta(s),
       skillCount: s.formSkills + s.usageSkills,
     }));
 

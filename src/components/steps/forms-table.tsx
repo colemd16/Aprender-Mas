@@ -1,11 +1,13 @@
 import type { FormTable } from "@/domain/curriculum/form-tables";
 import { cn } from "@/components/ui/cn";
 import { Dot } from "@/components/ui/pill";
+import { getT } from "@/i18n/server";
 
 // One tense's forms as a table. Cells fade in row by row; irregular forms glow.
-export function FormsTable({ table, delay = 0 }: { table: FormTable; delay?: number }) {
+export async function FormsTable({ table, delay = 0 }: { table: FormTable; delay?: number }) {
+  const t = await getT();
   return (
-    <section aria-label={`${table.title} forms`} className="glass flex flex-col gap-3 rounded-[22px] p-4 sm:gap-4 sm:p-6">
+    <section aria-label={t.step.formsOf(table.title)} className="glass flex flex-col gap-3 rounded-[22px] p-4 sm:gap-4 sm:p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <h2 className="m-0 text-sm font-semibold">{table.title}</h2>
         <span className="text-[13px] text-fg-muted">{table.example}</span>
@@ -56,7 +58,7 @@ export function FormsTable({ table, delay = 0 }: { table: FormTable; delay?: num
       {table.hasIrregular && (
         <span className="inline-flex items-center gap-2 text-[13px] text-fg-muted">
           <Dot className="text-accent" />
-          Irregular
+          {t.step.irregular}
         </span>
       )}
     </section>

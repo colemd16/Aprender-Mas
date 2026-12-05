@@ -1,14 +1,16 @@
 // Loads all shared content into the database: tenses, verbs and their forms (from Fred
 // Jehle's CSV), concepts, error types, and the curriculum (levels, steps, skills).
-// Safe to re-run after editing src/content/: rows are upserted.
+// Safe to re-run after editing src/content/: rows are upserted. Everything here is the
+// Spanish course (COURSE_ID) in Spanish (LANGUAGE); other courses' rows are left alone.
 import { config } from "dotenv";
 config({ path: ".env.local", quiet: true });
 
 import { readFileSync } from "node:fs";
 import { parse } from "csv-parse/sync";
-import { and, eq, getTableColumns, sql, type SQL } from "drizzle-orm";
+import { and, eq, getTableColumns, inArray, sql, type SQL } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 import { CONCEPTS } from "../src/content/concepts";
+import { COURSE_ID, LANGUAGE } from "../src/content/course";
 import { LEVELS } from "../src/content/curriculum";
 import { ERROR_TYPES } from "../src/content/error-types";
 import { JEHLE_PERSON_COLUMNS, PERSONS } from "../src/content/persons";
@@ -96,11 +98,12 @@ async function main() {
   );
   if (missing.length) throw new Error(`Curriculum uses forms missing from the dataset: ${missing.map((m) => m.id).join(", ")}`);
 
-  await upsert(s.tenses, TENSES.map((t, i) => ({ id: t.id, mood: t.mood, kind: t.kind, nameEs: t.nameEs, nameEn: t.nameEn, englishExample: t.englishExample, position: i + 1 })), ["id"], "tenses");
+  await upsert(s.tenses, TENSES.map((t, i) => ({ id: t.id, language: LANGUAGE, mood: t.mood, kind: t.kind, nameEs: t.nameEs, nameEn: t.nameEn, englishExample: t.englishExample, position: i + 1 })), ["id"], "tenses");
   await upsert(
     s.verbs,
     [...sourceVerbs.values()].map((v) => ({
       infinitive: v.infinitive,
+      language: LANGUAGE,
       english: v.english,
       gerund: v.gerund,
       gerundEnglish: v.gerundEnglish,
@@ -129,19 +132,20 @@ async function main() {
     }
     if (stale.length) console.log(`${"  removed".padEnd(14)} ${stale.length} forms of ${infinitive}`);
   }
-  await upsert(s.concepts, CONCEPTS.map(({ id, title, summary, explanation }) => ({ id, title, summary, explanation })), ["id"], "concepts");
-  await upsert(s.errorTypes, ERROR_TYPES.map((e) => ({ ...e, conceptId: e.conceptId ?? null })), ["id"], "error types");
-  await upsert(s.levels, LEVELS.map((l) => ({ id: l.number, title: l.title, summary: l.summary })), ["id"], "levels");
-  await upsert(s.skills, curriculum.skills, ["id"], "skills");
+  await upsert(s.concepts, CONCEPTS.map(({ id, title, summary, explanation }) => ({ id, courseId: COURSE_ID, title, summary, explanation })), ["id"], "concepts");
+  await upsert(s.errorTypes, ERROR_TYPES.map((e) => ({ ...e, courseId: COURSE_ID, conceptId: e.conceptId ?? null })), ["id"], "error types");
+  await upsert(s.levels, LEVELS.map((l) => ({ courseId: COURSE_ID, id: l.number, title: l.title, summary: l.summary })), ["courseId", "id"], "levels");
+  await upsert(s.skills, curriculum.skills.map((sk) => ({ ...sk, courseId: COURSE_ID })), ["id"], "skills");
 
   // Steps and their skills are rebuilt so reordering or moving a skill can't hit a
   // unique-constraint clash mid-update. step_skills cascades from steps.
   await db.transaction(async (tx) => {
-    await tx.delete(s.stepSkills);
+    const courseSteps = tx.select({ id: s.steps.id }).from(s.steps).where(eq(s.steps.courseId, COURSE_ID));
+    await tx.delete(s.stepSkills).where(inArray(s.stepSkills.stepId, courseSteps));
     // Positions shift temporarily so (level, position) stays unique while reordering.
-    await tx.update(s.steps).set({ position: sql`${s.steps.position} + 1000` });
+    await tx.update(s.steps).set({ position: sql`${s.steps.position} + 1000` }).where(eq(s.steps.courseId, COURSE_ID));
     for (const step of curriculum.steps) {
-      await tx.insert(s.steps).values(step).onConflictDoUpdate({ target: s.steps.id, set: upsertSet(s.steps, ["id"]) });
+      await tx.insert(s.steps).values({ ...step, courseId: COURSE_ID }).onConflictDoUpdate({ target: s.steps.id, set: upsertSet(s.steps, ["id"]) });
     }
     await tx.insert(s.stepSkills).values(curriculum.stepSkills);
   });

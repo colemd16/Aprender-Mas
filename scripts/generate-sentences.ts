@@ -9,6 +9,7 @@ config({ path: ".env.local", quiet: true });
 
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { count, inArray, isNull } from "drizzle-orm";
+import { COURSE_ID } from "../src/content/course";
 import { TENSES, type TenseId } from "../src/content/tenses";
 import { buildStepContexts, type StepContext } from "../src/domain/generation/context";
 import { buildFormIndex } from "../src/domain/generation/form-index";
@@ -93,7 +94,7 @@ async function main() {
         for (const e of accepted) {
           const [row] = await tx
             .insert(s.exercises)
-            .values({ stepId: ctx.stepId, prompt: e.prompt, references: e.references, hints: e.hints, source: "generated", model: GENERATION_MODEL })
+            .values({ courseId: COURSE_ID, stepId: ctx.stepId, prompt: e.prompt, references: e.references, hints: e.hints, source: "generated", model: GENERATION_MODEL })
             .returning({ id: s.exercises.id });
           await tx.insert(s.exerciseSkills).values(e.skillIds.map((skillId) => ({ exerciseId: row.id, skillId })));
         }

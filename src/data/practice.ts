@@ -41,28 +41,45 @@ export type PracticeItem =
 
 const RECENT_DAYS = 7;
 
+// A course's steps, in no particular order (findActiveStep and stepState sort them).
+export function courseSteps(courseId: string, executor: Pick<typeof db, "select"> = db) {
+  return executor
+    .select({ id: steps.id, levelId: steps.levelId, position: steps.position, title: steps.title, kind: steps.kind })
+    .from(steps)
+    .where(eq(steps.courseId, courseId));
+}
+
 export async function getOwnedSession(userId: string, sessionId: string) {
   if (!/^[0-9a-f-]{36}$/i.test(sessionId)) return null;
   const [row] = await db
-    .select({ id: sessions.id, kind: sessions.kind, stepId: sessions.stepId, endedAt: sessions.endedAt, stepTitle: steps.title, levelId: steps.levelId })
+    .select({
+      id: sessions.id,
+      courseId: sessions.courseId,
+      kind: sessions.kind,
+      stepId: sessions.stepId,
+      endedAt: sessions.endedAt,
+      stepTitle: steps.title,
+      levelId: steps.levelId,
+    })
     .from(sessions)
     .leftJoin(steps, eq(steps.id, sessions.stepId))
     .where(and(eq(sessions.id, sessionId), eq(sessions.userId, userId)));
   return row ?? null;
 }
 
+// Whether a step can be practiced yet (reached in its course's order), and its kind.
 export async function canOpenStep(userId: string, stepId: string) {
-  const [allSteps, completed, [target]] = await Promise.all([
-    db.select({ id: steps.id, levelId: steps.levelId, position: steps.position }).from(steps),
+  const [target] = await db.select({ kind: steps.kind, courseId: steps.courseId }).from(steps).where(eq(steps.id, stepId));
+  if (!target) return null;
+  const [allSteps, completed] = await Promise.all([
+    courseSteps(target.courseId),
     db
       .select({ stepId: stepProgress.stepId })
       .from(stepProgress)
       .where(and(eq(stepProgress.userId, userId), eq(stepProgress.status, "completed"))),
-    db.select({ kind: steps.kind }).from(steps).where(eq(steps.id, stepId)),
   ]);
-  if (!target) return null;
   const state = stepState(allSteps, new Set(completed.map((c) => c.stepId)), stepId);
-  return state === "upcoming" ? null : { kind: target.kind };
+  return state === "upcoming" ? null : { kind: target.kind, courseId: target.courseId };
 }
 
 async function exercisesFor(userId: string, where: ReturnType<typeof and>, sessionId?: string) {
@@ -100,9 +117,9 @@ async function exercisesFor(userId: string, where: ReturnType<typeof and>, sessi
 // Steps the learner has reached: everything up to the active step (or the session's own
 // step, if that's further). Practice never uses grammar from beyond them — a sentence
 // written for a later step can share a skill (it uses *está*) but still teach ahead.
-async function reachedStepIds(userId: string, sessionStepId: string | null) {
+async function reachedStepIds(userId: string, courseId: string, sessionStepId: string | null) {
   const [allSteps, completed] = await Promise.all([
-    db.select({ id: steps.id, levelId: steps.levelId, position: steps.position }).from(steps),
+    courseSteps(courseId),
     db
       .select({ stepId: stepProgress.stepId })
       .from(stepProgress)
@@ -124,7 +141,7 @@ async function planFor(userId: string, session: NonNullable<Awaited<ReturnType<t
     const levelSteps = await db
       .select({ id: steps.id })
       .from(steps)
-      .where(and(eq(steps.levelId, session.levelId), eq(steps.kind, "learn")));
+      .where(and(eq(steps.courseId, session.courseId), eq(steps.levelId, session.levelId), eq(steps.kind, "learn")));
     const pool = await exercisesFor(
       userId,
       inArray(
@@ -145,7 +162,7 @@ async function planFor(userId: string, session: NonNullable<Awaited<ReturnType<t
     .where(eq(stepSkills.stepId, session.stepId ?? ""))
     .orderBy(asc(skills.id));
   const stepSkillIds = stepSkillRows.map((s) => s.id);
-  const reached = await reachedStepIds(userId, session.stepId);
+  const reached = await reachedStepIds(userId, session.courseId, session.stepId);
 
   const reviewRows = continuing
     ? []
@@ -305,9 +322,9 @@ export async function getSkillTitles(skillIds: string[]) {
 // The step to move on to: the first one not yet completed.
 export type UpNext = { id: string; title: string; kind: "learn" | "checkpoint"; levelId: number; position: number };
 
-export async function getNextStep(userId: string): Promise<UpNext | null> {
+export async function getNextStep(userId: string, courseId: string): Promise<UpNext | null> {
   const [allSteps, done] = await Promise.all([
-    db.select({ id: steps.id, levelId: steps.levelId, position: steps.position, title: steps.title, kind: steps.kind }).from(steps),
+    courseSteps(courseId),
     db
       .select({ stepId: stepProgress.stepId })
       .from(stepProgress)

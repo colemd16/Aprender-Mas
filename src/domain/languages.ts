@@ -19,19 +19,27 @@ export const LANGUAGES: Record<LanguageCode, Language> = {
   es: { code: "es", name: "Spanish", native: "Español", hello: "Hola" },
 };
 
-export type Course = { from: LanguageCode; to: LanguageCode; available: boolean };
+// A course's id names it "<learned>_for_<spoken>": es_for_en is Spanish for English
+// speakers. Content in the database carries it (course_id).
+export const COURSE_IDS = ["es_for_en", "en_for_es"] as const;
+export type CourseId = (typeof COURSE_IDS)[number];
+
+export type Course = { id: CourseId; from: LanguageCode; to: LanguageCode; available: boolean };
 
 export const COURSES: Course[] = [
-  { from: "en", to: "es", available: true },
-  { from: "es", to: "en", available: false },
+  { id: "es_for_en", from: "en", to: "es", available: true },
+  { id: "en_for_es", from: "es", to: "en", available: false },
 ];
+
+// The course for someone who speaks `from` and is learning `to`, if there is one.
+export const courseFor = (from: LanguageCode, to: LanguageCode) => COURSES.find((c) => c.from === from && c.to === to) ?? null;
 
 export const isLanguage = (code: unknown): code is LanguageCode => LANGUAGE_CODES.includes(code as LanguageCode);
 
 // What someone who speaks `from` can learn here, ready courses first.
 export const coursesFor = (from: LanguageCode) => COURSES.filter((c) => c.from === from).sort((a, b) => Number(b.available) - Number(a.available));
 
-export const courseReady = (from: LanguageCode, to: LanguageCode) => COURSES.some((c) => c.from === from && c.to === to && c.available);
+export const courseReady = (from: LanguageCode, to: LanguageCode) => courseFor(from, to)?.available === true;
 
 // The name of a language as someone speaking `reader` would write it.
 const NAMES: Record<LanguageCode, Record<LanguageCode, string>> = {

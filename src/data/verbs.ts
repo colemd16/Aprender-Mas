@@ -1,5 +1,6 @@
 import "server-only";
 import { and, eq, sql } from "drizzle-orm";
+import { COURSE_ID, LANGUAGE } from "@/content/course";
 import { LEVELS } from "@/content/curriculum";
 import { IMPERATIVE_PERSON_LABELS, PERSON_LABELS, PERSONS, type Person } from "@/content/persons";
 import { TENSES, type TenseId } from "@/content/tenses";
@@ -55,7 +56,9 @@ function getCatalog() {
           participle: verbs.pastParticipleEnglish,
           rank: verbs.frequencyRank,
         })
-        .from(verbs),
+        .from(verbs)
+        // The verb challenge is Spanish conjugation: the Spanish course's verbs.
+        .where(eq(verbs.language, LANGUAGE)),
       db
         .select({
           infinitive: verbForms.infinitive,
@@ -334,7 +337,7 @@ export async function gradeVerbAnswer(userId: string, card: VerbCardRef, answer:
 // Tenses the journey has taught so far: those in completed steps and the step in progress.
 export async function getTaughtTenses(userId: string): Promise<TenseId[]> {
   const [allSteps, done] = await Promise.all([
-    db.select({ id: steps.id, levelId: steps.levelId, position: steps.position }).from(steps),
+    db.select({ id: steps.id, levelId: steps.levelId, position: steps.position }).from(steps).where(eq(steps.courseId, COURSE_ID)),
     db
       .select({ stepId: stepProgress.stepId })
       .from(stepProgress)

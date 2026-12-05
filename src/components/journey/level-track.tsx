@@ -1,9 +1,9 @@
 import Link from "next/link";
 import type { JourneyLevel } from "@/domain/progress/journey";
 import { cn } from "@/components/ui/cn";
+import { getT } from "@/i18n/server";
 import { CenterScroll } from "./center-scroll";
 
-const stateLabel = { done: "complete", current: "in progress", locked: "locked" } as const;
 
 const Check = () => (
   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -13,10 +13,11 @@ const Check = () => (
 
 // The levels as a row of glass chips you swipe, edge to edge, opening on the level being
 // viewed. Unlocked levels can be opened to see (and review) their steps.
-export function LevelTrack({ levels, viewedId }: { levels: JourneyLevel[]; viewedId: number }) {
+export async function LevelTrack({ levels, viewedId }: { levels: JourneyLevel[]; viewedId: number }) {
+  const t = await getT();
   return (
-    <CenterScroll className="no-scrollbar -mx-5 snap-x snap-proximity overflow-x-auto px-5 py-1 sm:-mx-8 sm:px-8">
-      <ol aria-label="Levels" className="m-0 flex w-max list-none gap-2 p-0">
+    <CenterScroll className="-mx-5 snap-x snap-proximity overflow-x-auto px-5 py-1 sm:-mx-8 sm:px-8">
+      <ol aria-label={t.journey.levels} className="m-0 flex w-max list-none gap-2 p-0">
         {levels.map((level) => {
           const viewed = level.id === viewedId;
           const chip = cn(
@@ -41,14 +42,14 @@ export function LevelTrack({ levels, viewedId }: { levels: JourneyLevel[]; viewe
           return (
             <li key={level.id} data-center={viewed || undefined} className="snap-center">
               {level.state === "locked" ? (
-                <span aria-label={`Level ${level.id}, ${level.title}, locked`} className={chip}>
+                <span aria-label={t.journey.levelLabel(level.id, level.title, t.journey.levelState.locked)} className={chip}>
                   {badge}
                   <span aria-hidden="true">{level.title}</span>
                 </span>
               ) : (
                 <Link
                   href={level.state === "current" ? "/journey" : `/journey?level=${level.id}`}
-                  aria-label={`Level ${level.id}, ${level.title}, ${stateLabel[level.state]}`}
+                  aria-label={t.journey.levelLabel(level.id, level.title, t.journey.levelState[level.state])}
                   aria-current={viewed ? "page" : undefined}
                   className={chip}
                 >

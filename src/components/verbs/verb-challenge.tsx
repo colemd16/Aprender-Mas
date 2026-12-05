@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { checkVerbAnswer, moreVerbCards, type VerbFeedback } from "@/app/verbs/actions";
+import { checkVerbAnswer, moreVerbCards, type VerbFeedback } from "@/app/[lang]/verbs/actions";
 import { fillFrame, TENSE_GUIDES } from "@/content/tense-guides";
 import type { TenseId } from "@/content/tenses";
 import type { ChallengeOptions, VerbCard } from "@/data/verbs";

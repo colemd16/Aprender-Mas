@@ -48,12 +48,18 @@ export const verdictEnum = pgEnum("verdict", ["correct", "acceptable", "incorrec
 export const graderEnum = pgEnum("grader", ["engine", "model"]);
 
 // ─── Shared content ──────────────────────────────────────────────────────────
-// Written in src/content/, loaded by scripts/seed.ts.
+// Written in src/content/, loaded by scripts/seed.ts. Content belongs to a course (the
+// journey: levels, steps, skills, concepts, error types, exercises: `course_id`, from
+// COURSES in src/domain/languages.ts) or to a language (verbs and tenses: `language`).
+
+const courseId = () => text("course_id").notNull();
+const language = () => text("language").notNull();
 
 export const tenses = pgTable(
   "tenses",
   {
     id: text("id").primaryKey(),
+    language: language(),
     mood: moodEnum("mood").notNull(),
     kind: tenseKindEnum("kind").notNull(),
     nameEs: text("name_es").notNull(),
@@ -69,6 +75,7 @@ export const verbs = pgTable(
   "verbs",
   {
     infinitive: text("infinitive").primaryKey(),
+    language: language(),
     english: text("english").notNull(),
     gerund: text("gerund").notNull(),
     gerundEnglish: text("gerund_english").notNull(),
@@ -106,6 +113,7 @@ export const concepts = pgTable(
   "concepts",
   {
     id: text("id").primaryKey(),
+    courseId: courseId(),
     title: text("title").notNull(),
     summary: text("summary").notNull(),
     explanation: text("explanation").notNull(),
@@ -117,6 +125,7 @@ export const errorTypes = pgTable(
   "error_types",
   {
     id: text("id").primaryKey(),
+    courseId: courseId(),
     name: text("name").notNull(),
     description: text("description").notNull(),
     conceptId: text("concept_id").references(() => concepts.id),
@@ -130,6 +139,7 @@ export const skills = pgTable(
   "skills",
   {
     id: text("id").primaryKey(),
+    courseId: courseId(),
     kind: skillKindEnum("kind").notNull(),
     title: text("title").notNull(),
     conceptId: text("concept_id").references(() => concepts.id),
@@ -151,26 +161,31 @@ export const skills = pgTable(
 export const levels = pgTable(
   "levels",
   {
-    id: integer("id").primaryKey(), // the level number
+    courseId: courseId(),
+    id: integer("id").notNull(), // the level number, within its course
     title: text("title").notNull(),
     summary: text("summary").notNull(),
   },
-  () => [readableBySignedInUsers()],
+  (t) => [primaryKey({ columns: [t.courseId, t.id] }), readableBySignedInUsers()],
 );
 
 export const steps = pgTable(
   "steps",
   {
     id: text("id").primaryKey(),
-    levelId: integer("level_id")
-      .notNull()
-      .references(() => levels.id),
+    courseId: courseId(),
+    levelId: integer("level_id").notNull(),
     position: integer("position").notNull(),
     title: text("title").notNull(),
     kind: stepKindEnum("kind").notNull(),
     conceptId: text("concept_id").references(() => concepts.id),
   },
-  (t) => [unique().on(t.levelId, t.position), readableBySignedInUsers()],
+  (t) => [
+    foreignKey({ name: "steps_level_fk", columns: [t.courseId, t.levelId], foreignColumns: [levels.courseId, levels.id] }),
+    unique().on(t.courseId, t.levelId, t.position),
+    index("steps_by_course").on(t.courseId),
+    readableBySignedInUsers(),
+  ],
 );
 
 // The skills a learn step introduces. Checkpoints draw from their whole level instead.
@@ -194,6 +209,7 @@ export const exercises = pgTable(
   "exercises",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    courseId: courseId(),
     stepId: text("step_id").references(() => steps.id), // the step it was written for
     prompt: text("prompt").notNull(),
     references: text("references").array().notNull(),
@@ -319,6 +335,10 @@ export const sessions = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => profiles.id, { onDelete: "cascade" }),
+    // The course practiced: Review lists a course's sessions. The app always sets it; the
+    // default only keeps the version deployed before courses existed working, and can go
+    // once this is deployed.
+    courseId: text("course_id").notNull().default("es_for_en"),
     kind: sessionKindEnum("kind").notNull(),
     stepId: text("step_id").references(() => steps.id),
     startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),

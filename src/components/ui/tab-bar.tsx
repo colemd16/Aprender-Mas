@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
+import { useT } from "@/i18n/client";
 import { cn } from "./cn";
 
 const icon = (paths: ReactNode) => (
@@ -12,10 +13,10 @@ const icon = (paths: ReactNode) => (
 );
 
 const TABS = [
-  { href: "/", label: "Home", match: (p: string) => p === "/", icon: icon(<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />) },
+  { href: "/", label: "home" as const, match: (p: string) => p === "/", icon: icon(<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />) },
   {
     href: "/journey",
-    label: "Journey",
+    label: "journey" as const,
     match: (p: string, fromReview: boolean) => p.startsWith("/journey") || p.startsWith("/steps") || (p.startsWith("/sessions") && !fromReview),
     icon: icon(
       <>
@@ -27,7 +28,7 @@ const TABS = [
   },
   {
     href: "/verbs",
-    label: "Verbs",
+    label: "verbs" as const,
     match: (p: string) => p.startsWith("/verbs"),
     icon: icon(
       <>
@@ -38,7 +39,7 @@ const TABS = [
   },
   {
     href: "/review",
-    label: "Review",
+    label: "review" as const,
     match: (p: string, fromReview: boolean) => p.startsWith("/review") || (p.startsWith("/sessions") && fromReview),
     icon: icon(
       <>
@@ -57,6 +58,7 @@ const HIDDEN = [/^\/login/, /^\/welcome/, /^\/practice\//, /^\/verbs\/(practice|
 // tab and flows to the next one when tapped — its leading edge first, the trailing edge
 // catching up — before the new screen has even arrived.
 export function TabBar() {
+  const t = useT();
   const pathname = usePathname();
   // A session opened from the Review tab belongs to Review; one opened in the journey, to Journey.
   const fromReview = useSearchParams().get("from") === "review";
@@ -83,7 +85,7 @@ export function TabBar() {
       <div aria-hidden="true" className="h-[104px] flex-none" />
       <nav
         data-tabbar
-        aria-label="Main"
+        aria-label={t.tabs.main}
         className="liquid fixed bottom-[calc(env(safe-area-inset-bottom)+14px)] left-1/2 z-50 grid h-16 w-[min(calc(100%-32px),400px)] -translate-x-1/2 grid-cols-4 rounded-full p-1.5"
       >
         {index >= 0 && (
@@ -109,7 +111,7 @@ export function TabBar() {
             )}
           >
             {tab.icon}
-            {tab.label}
+            {t.tabs[tab.label]}
           </Link>
         ))}
       </nav>

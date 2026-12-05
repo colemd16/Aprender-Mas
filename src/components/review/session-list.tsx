@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import type { SessionListItem } from "@/data/history";
 import { ProgressRing } from "@/components/ui/progress-ring";
+import { useLocale, useT } from "@/i18n/client";
+import { INTL_LOCALE } from "@/i18n/locale";
 
 const subscribe = () => () => {};
 
@@ -31,6 +33,8 @@ export function SessionList({ sessions, showStep = false, fromReview = false }: 
 }
 
 function SessionRowLink({ session: s, showStep, fromReview }: { session: SessionRow; showStep: boolean; fromReview: boolean }) {
+  const t = useT();
+  const intl = INTL_LOCALE[useLocale()];
   const start = new Date(s.startedAt);
   const share = s.answered ? s.correct / s.answered : 0;
   const minutes = Math.max(1, Math.round((new Date(s.lastAnswerAt).getTime() - start.getTime()) / 60_000));
@@ -43,19 +47,19 @@ function SessionRowLink({ session: s, showStep, fromReview }: { session: Session
       <ProgressRing value={share} size={36} stroke={4} color={share >= 0.85 ? "var(--color-ok)" : "var(--color-accent)"} />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-[15px] font-semibold">
-          {start.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: sameYear ? undefined : "numeric" })}
-          <span className="font-normal text-fg-muted"> · {start.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</span>
+          {start.toLocaleDateString(intl, { weekday: "short", month: "short", day: "numeric", year: sameYear ? undefined : "numeric" })}
+          <span className="font-normal text-fg-muted"> · {start.toLocaleTimeString(intl, { hour: "numeric", minute: "2-digit" })}</span>
         </span>
         <span className="truncate text-[13px] text-fg-muted">
           {showStep && (
             <>
               <span lang="es" className="font-semibold text-fg-soft">
-                {s.kind === "checkpoint" ? `Level ${s.levelId} checkpoint` : (s.stepTitle ?? "Review")}
+                {s.kind === "checkpoint" ? t.review.levelCheckpoint(s.levelId ?? 0) : (s.stepTitle ?? t.review.reviewSession)}
               </span>
               {" · "}
             </>
           )}
-          {minutes} min · {s.correct} of {s.answered} right
+          {t.review.sessionStats(minutes, s.correct, s.answered)}
         </span>
       </div>
       <span className="text-sm font-bold text-fg-soft">{Math.round(share * 100)}%</span>

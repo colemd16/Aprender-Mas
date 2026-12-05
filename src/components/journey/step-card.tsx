@@ -1,9 +1,12 @@
 import Link from "next/link";
 import type { JourneyStep } from "@/domain/progress/journey";
-import { startPractice } from "@/app/practice/actions";
+import { startPractice } from "@/app/[lang]/practice/actions";
 import { ButtonLink } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { CHECKPOINT_PASS, CHECKPOINT_SIZE } from "@/domain/progress/rules";
+import type { Dictionary } from "@/i18n";
+import { getT } from "@/i18n/server";
 
 const Arrow = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -14,7 +17,7 @@ const Arrow = () => (
 // A stop on the journey's path: a node on the line, and the step beside it. Completed
 // steps open the step page (its explanation, forms and past sessions); the step you're
 // on opens up into a card with its progress and the way in; upcoming ones are locked.
-export function StepCard({
+export async function StepCard({
   step,
   index,
   last,
@@ -27,7 +30,8 @@ export function StepCard({
   solid: number;
   sessions: number;
 }) {
-  const label = step.kind === "checkpoint" ? "Checkpoint" : `Step ${step.position}`;
+  const t = await getT();
+  const label = step.kind === "checkpoint" ? t.journey.checkpoint : t.journey.step(step.position);
   return (
     <li className="relative flex animate-rise items-start gap-3.5" style={{ animationDelay: `${120 + index * 60}ms` }}>
       {!last && (
@@ -42,7 +46,7 @@ export function StepCard({
       )}
       <Node step={step} />
       {step.state === "active" ? (
-        <ActiveStep step={step} label={label} solid={solid} sessions={sessions} />
+        <ActiveStep step={step} label={label} solid={solid} sessions={sessions} t={t} />
       ) : step.state === "done" ? (
         <Link
           href={`/steps/${step.id}`}
@@ -54,10 +58,10 @@ export function StepCard({
             </span>
             <span className="text-xs text-fg-muted">
               {label}
-              {sessions > 0 && ` · ${sessions} session${sessions === 1 ? "" : "s"}`}
+              {sessions > 0 && ` · ${t.journey.sessions(sessions)}`}
             </span>
           </span>
-          <span className="flex-none text-xs font-bold text-ok">Solid</span>
+          <span className="flex-none text-xs font-bold text-ok">{t.journey.solid}</span>
         </Link>
       ) : (
         <div aria-disabled="true" className="flex min-h-[52px] min-w-0 flex-1 flex-col justify-center px-1 text-fg-subtle">
@@ -69,6 +73,15 @@ export function StepCard({
       )}
     </li>
   );
+}
+
+// What a step holds: its forms and usage skills, or how its checkpoint works.
+function stepMeta(step: JourneyStep, t: Dictionary) {
+  if (step.kind === "checkpoint") return t.journey.checkpointMeta(CHECKPOINT_SIZE, Math.round(CHECKPOINT_PASS * 100));
+  const parts: string[] = [];
+  if (step.formSkills) parts.push(t.journey.forms(step.formSkills));
+  if (step.usageSkills) parts.push(t.journey.usageSkills(step.usageSkills));
+  return parts.join(" · ");
 }
 
 function Node({ step }: { step: JourneyStep }) {
@@ -98,7 +111,7 @@ function Node({ step }: { step: JourneyStep }) {
   );
 }
 
-function ActiveStep({ step, label, solid, sessions }: { step: JourneyStep; label: string; solid: number; sessions: number }) {
+function ActiveStep({ step, label, solid, sessions, t }: { step: JourneyStep; label: string; solid: number; sessions: number; t: Dictionary }) {
   // Picking up where you left off is one tap; a first visit to a step opens its intro.
   const resume = step.kind === "learn" && sessions > 0;
   const dots = step.kind === "learn" ? Math.min(step.skillCount, 12) : 0;
@@ -106,11 +119,11 @@ function ActiveStep({ step, label, solid, sessions }: { step: JourneyStep; label
   return (
     <div className="glass flex min-w-0 flex-1 flex-col gap-3 rounded-[26px] p-[18px] sm:p-6">
       <div className="flex flex-col gap-1">
-        <span className="text-[11px] font-extrabold tracking-[0.08em] text-accent">{label.toUpperCase()} · UP NEXT</span>
+        <span className="text-[11px] font-extrabold tracking-[0.08em] text-accent">{label.toUpperCase()} · {t.journey.upNext}</span>
         <Link href={`/steps/${step.id}`} lang="es" className="text-[22px] leading-tight font-extrabold tracking-[-0.03em] text-fg no-underline hover:text-accent sm:text-[26px]">
           {step.title}
         </Link>
-        <span className="text-[13px] text-fg-muted">{step.meta}</span>
+        <span className="text-[13px] text-fg-muted">{stepMeta(step, t)}</span>
       </div>
       {dots > 0 && (
         <div className="flex items-center gap-2.5">
@@ -124,19 +137,19 @@ function ActiveStep({ step, label, solid, sessions }: { step: JourneyStep; label
             ))}
           </span>
           <span className="text-xs font-bold text-fg-soft">
-            {solid} / {step.skillCount} skills
+            {t.journey.skillsProgress(solid, step.skillCount)}
           </span>
         </div>
       )}
       {resume ? (
         <form action={startPractice.bind(null, step.id)}>
-          <SubmitButton size="lg" pendingLabel="Starting" className="w-full sm:w-auto">
-            Keep going <Arrow />
+          <SubmitButton size="lg" pendingLabel={t.journey.starting} className="w-full sm:w-auto">
+            {t.journey.keepGoing} <Arrow />
           </SubmitButton>
         </form>
       ) : (
         <ButtonLink href={`/steps/${step.id}`} size="lg" className="w-full sm:w-auto sm:self-start">
-          {step.kind === "checkpoint" ? "Take the checkpoint" : "Start this step"} <Arrow />
+          {step.kind === "checkpoint" ? t.journey.takeCheckpoint : t.journey.startStep} <Arrow />
         </ButtonLink>
       )}
     </div>

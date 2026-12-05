@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { COURSES, courseReady, coursesFor, isLanguage, LANGUAGE_CODES, languageName } from "./languages";
+import { COURSES, courseFor, courseReady, coursesFor, isLanguage, LANGUAGE_CODES, languageName } from "./languages";
 
 test("every course is between two different known languages", () => {
   for (const c of COURSES) {
@@ -31,4 +31,10 @@ test("language names read in the reader's language", () => {
   assert.equal(languageName("en", "es"), "Inglés");
   assert.equal(languageName("es", "en"), "Spanish");
   assert.equal(isLanguage("fr"), false);
+});
+
+test("course ids name the learned language, then the spoken one", () => {
+  for (const c of COURSES) assert.equal(c.id, `${c.to}_for_${c.from}`);
+  assert.equal(courseFor("en", "es")?.id, "es_for_en");
+  assert.equal(courseFor("es", "es"), null);
 });
