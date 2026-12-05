@@ -7,8 +7,8 @@ import { Spinner } from "@/components/ui/spinner";
 import { signIn } from "./actions";
 
 const fieldClasses =
-  "h-[52px] w-full rounded-[14px] border border-white/10 bg-white/[0.04] px-4 text-base font-medium text-fg outline-none " +
-  "transition-[border-color,box-shadow] duration-200 placeholder:text-fg-faint focus:border-accent focus:shadow-[0_0_0_4px_rgb(252_209_22/0.15)]";
+  "h-[52px] w-full rounded-[14px] border border-ink/10 bg-white/65 px-4 text-base font-medium text-fg outline-none " +
+  "transition-[border-color,box-shadow] duration-200 placeholder:text-fg-faint focus:border-accent focus:shadow-[0_0_0_4px_rgb(51_70_255/0.15)]";
 
 export function LoginForm() {
   const [state, action, pending] = useActionState(signIn, undefined);
@@ -20,7 +20,7 @@ export function LoginForm() {
       action={action}
       className={`glass flex flex-[1_1_320px] flex-col gap-4 rounded-3xl p-6 sm:max-w-[400px] sm:flex-[0_1_400px] sm:gap-[18px] sm:p-8 ${state?.error ? "animate-shake" : "animate-rise [animation-delay:120ms]"}`}
     >
-      <h1 className="m-0 mb-1 text-[26px] font-semibold tracking-[-0.03em]">Welcome back</h1>
+      <h1 className="m-0 mb-1 text-[26px] font-extrabold tracking-[-0.035em]">Welcome back</h1>
 
       <div className="flex flex-col gap-2">
         <label htmlFor="email" className="text-[13px] font-medium text-fg-soft">Email</label>

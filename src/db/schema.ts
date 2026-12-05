@@ -234,6 +234,17 @@ export const profiles = pgTable(
     displayName: text("display_name"),
     accentMode: accentModeEnum("accent_mode").notNull().default("warn"),
     timezone: text("timezone"),
+    // The language the person speaks (the app explains things in it), the ones they're
+    // learning, and the one they're practicing now. Codes from src/domain/languages.ts;
+    // null until they pick, on their first visit.
+    nativeLanguage: text("native_language"),
+    languages: text("languages").array().notNull().default(sql`'{}'::text[]`),
+    activeLanguage: text("active_language"),
+    // Where they're from (ISO 3166-1 alpha-2), shown as its flag.
+    country: text("country"),
+    // Their profile photo: a public URL in the "avatars" storage bucket
+    // (drizzle/0011_avatars_bucket.sql), or null for the stock figure.
+    avatarUrl: text("avatar_url"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   () => [

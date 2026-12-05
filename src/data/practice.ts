@@ -8,7 +8,6 @@ import {
   exerciseFlags,
   exercises,
   exerciseSkills,
-  profiles,
   sessions,
   skills,
   skillStates,
@@ -274,11 +273,6 @@ export async function loadSentenceExercise(exerciseId: string): Promise<Sentence
     .innerJoin(skills, eq(skills.id, exerciseSkills.skillId))
     .where(eq(exerciseSkills.exerciseId, exerciseId));
   return { prompt: e.prompt, references: e.references, hints: e.hints, skills: linked };
-}
-
-export async function getAccentMode(userId: string) {
-  const [p] = await db.select({ accentMode: profiles.accentMode }).from(profiles).where(eq(profiles.id, userId));
-  return p?.accentMode ?? "warn";
 }
 
 // How far a step is from complete: skills solid, and correct answers still needed overall.

@@ -35,7 +35,7 @@ export function useSpeech(onText: (text: string) => void) {
     const Ctor = getCtor();
     if (!Ctor) return;
     const rec = new Ctor();
-    rec.lang = "es-CO"; // Colombian Spanish; recognizes other Latin American accents too
+    rec.lang = "es-419"; // Latin American Spanish; recognizes accents from across the region
     rec.interimResults = true;
     rec.continuous = false;
     rec.onresult = (e) => {

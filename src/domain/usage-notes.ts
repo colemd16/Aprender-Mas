@@ -6,4 +6,4 @@ export const USAGE_NOTES = `Usage this app treats as correct
 - The -ra and -se imperfect subjunctive (*fuera* / *fuese*) are both correct.
 - "You": *tú* is the default — with friends, family and partners. *Usted* is for formal situations: a doctor, a boss, an older neighbor, a stranger. *Ustedes* is the plural; vosotros isn't used in Latin America.
 - When a prompt marks the form — (usted), (tú) or (ustedes) — that form is expected. Without a mark, any of them is correct.
-- Interior Colombian expressions are correct and natural: *qué pena*, *a la orden*, *regáleme*, *¿qué más?*, *bacano*, *de una*, *ahorita*.`;
+- Common regional expressions from anywhere in Latin America are correct and natural, for example *ahorita*, *qué pena*, *¿qué más?*, *de una*, *chévere*, *bacán*, *padre*, *¡qué chido!*, *al toque*. Voseo (*vos tenés*) is correct Spanish too, though prompts expect tú.`;

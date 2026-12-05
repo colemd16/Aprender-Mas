@@ -79,7 +79,7 @@ export function SentenceSheet({ card, form, open, onClose }: { card: VerbCard; f
   return (
     <Sheet open={open} onClose={onClose} title="Use it in a sentence">
       <div className="flex flex-col gap-1 rounded-[18px] border border-accent/30 bg-accent/[0.06] px-4 py-3">
-        <span lang="es" className="text-[26px] leading-tight font-semibold tracking-[-0.02em] text-accent-bright">
+        <span lang="es" className="text-[26px] leading-tight font-semibold tracking-[-0.02em] text-accent-strong">
           {form}
         </span>
         <span className="text-[13px] text-fg-muted">
@@ -118,7 +118,7 @@ export function SentenceSheet({ card, form, open, onClose }: { card: VerbCard; f
           enterKeyHint="send"
           autoCapitalize="sentences"
           placeholder={`Escribe una oración con “${form}”…`}
-          className="block min-h-[104px] w-full resize-none overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-[17px] leading-normal text-fg outline-none transition-colors duration-200 placeholder:text-fg-faint focus:border-white/25"
+          className="block min-h-[104px] w-full resize-none overflow-hidden rounded-2xl border border-ink/10 bg-white/65 px-4 py-3 text-[17px] leading-normal text-fg outline-none transition-colors duration-200 placeholder:text-fg-faint focus:border-ink/25"
         />
         <div className="flex flex-wrap gap-2.5">
           <Button type="submit" size="lg" disabled={!text.trim() || checking} className="flex-1 sm:flex-none">
@@ -145,7 +145,7 @@ export function SentenceSheet({ card, form, open, onClose }: { card: VerbCard; f
       </form>
 
       {missing && (
-        <div className="flex animate-pop flex-col gap-2 rounded-[18px] bg-white/[0.03] p-4">
+        <div className="flex animate-pop flex-col gap-2 rounded-[18px] bg-white/55 p-4">
           <p className="m-0 text-[15px] text-fg-soft">
             I don&apos;t see{" "}
             <em lang="es" className="text-fg not-italic">
@@ -153,7 +153,7 @@ export function SentenceSheet({ card, form, open, onClose }: { card: VerbCard; f
             </em>{" "}
             in your sentence.
           </p>
-          <button type="button" onClick={() => check(true)} className="cursor-pointer self-start text-sm text-accent hover:text-accent-bright">
+          <button type="button" onClick={() => check(true)} className="cursor-pointer self-start text-sm text-accent hover:text-accent-strong">
             Check it anyway →
           </button>
         </div>

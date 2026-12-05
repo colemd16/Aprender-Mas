@@ -1,39 +1,48 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { buttonClasses } from "@/components/ui/button";
-import { Pill } from "@/components/ui/pill";
-import { ProgressBar } from "@/components/ui/progress-bar";
-import { SignOutButton } from "@/components/ui/sign-out-button";
+import { Greeting } from "@/components/ui/greeting";
+import { ProgressRing } from "@/components/ui/progress-ring";
+import { SettingsButton } from "@/components/ui/settings-button";
 import { TopBar } from "@/components/ui/top-bar";
 import { Wordmark } from "@/components/ui/wordmark";
 import { getJourney } from "@/data/journey";
+import { getProfile, isOnboarded } from "@/data/profile";
 import { getVerbOverview } from "@/data/verbs";
 import { MASTERED } from "@/domain/verbs/mastery";
 import { getCurrentUser } from "@/lib/auth";
 
 // Conjugations that cycle on the Verbs card; each gets a 3-second slot in a 12s loop.
 const TICKER = [
-  { verb: "hablar", form: "hablamos" },
   { verb: "tener", form: "tuvieron" },
   { verb: "ir", form: "iremos" },
   { verb: "decir", form: "dijiste" },
+  { verb: "poner", form: "pusimos" },
 ];
 
-// Home: the two ways to practice, picked every time the app opens — the journey (grammar
-// fundamentals, step by step) or the verb challenge (conjugation by repetition).
+const Arrow = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M5 12h14M13 6l6 6-6 6" />
+  </svg>
+);
+
+// Home: the two ways to practice — the journey (grammar fundamentals, step by step) and
+// the verb challenge (conjugation by repetition) — as two big color cards.
 export default function HomePage() {
   return (
-    <div className="spotlight flex min-h-app flex-col">
+    <div className="flex min-h-app flex-col">
       <TopBar>
         <Wordmark />
-        <SignOutButton />
+        <Suspense fallback={<SettingsButton />}>
+          <ProfileButton />
+        </Suspense>
       </TopBar>
-      <main className="mx-auto flex w-full max-w-[1000px] flex-1 flex-col gap-6 px-4 pt-6 pb-12 sm:justify-center sm:gap-9 sm:px-8 sm:pb-20">
-        <div className="flex animate-rise flex-col gap-2">
-          <span lang="es" className="font-mono text-xs tracking-[0.06em] text-fg-muted">
+      <main className="mx-auto flex w-full max-w-[1000px] flex-1 flex-col gap-4 px-5 pt-3 sm:justify-center sm:gap-7 sm:px-8 sm:pb-8">
+        <div className="flex animate-rise flex-col gap-1">
+          <span lang="es" className="text-xs font-bold tracking-[0.08em] text-fg-muted">
             ¿QUÉ PRACTICAMOS HOY?
           </span>
-          <h1 className="m-0 text-[34px] leading-[1.05] font-semibold tracking-[-0.04em] sm:text-[52px]">Pick a path</h1>
+          <Greeting className="m-0 text-[40px] leading-[1.02] font-extrabold tracking-[-0.045em] sm:text-[60px]" />
         </div>
         <Suspense fallback={<PathsSkeleton />}>
           <Paths />
@@ -43,71 +52,116 @@ export default function HomePage() {
   );
 }
 
+async function ProfileButton() {
+  const user = await getCurrentUser();
+  const { country, avatarUrl } = await getProfile(user.id);
+  return <SettingsButton country={country} avatarUrl={avatarUrl} />;
+}
+
 async function Paths() {
   const user = await getCurrentUser();
-  const [journey, verbs] = await Promise.all([getJourney(user.id), getVerbOverview(user.id)]);
+  // A new account starts by picking its languages.
+  const [profile, journey, verbs] = await Promise.all([getProfile(user.id), getJourney(user.id), getVerbOverview(user.id)]);
+  if (!isOnboarded(profile)) redirect("/welcome");
   const { currentLevel, activeStep } = journey;
+  const share = journey.totalSkills ? journey.solidSkills / journey.totalSkills : 0;
   const card =
-    "flex animate-rise flex-col gap-4 rounded-[24px] border p-5 text-fg no-underline transition-[transform,border-color] duration-200 ease-spring hover:-translate-y-[3px] active:scale-[0.98] sm:p-7";
+    "relative flex animate-rise flex-col overflow-hidden rounded-[30px] p-[22px] no-underline transition-transform duration-300 ease-spring hover:-translate-y-1 active:scale-[0.97] sm:p-7";
 
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
-      <Link href="/journey" className={`${card} border-accent/35 bg-accent/[0.07] [animation-delay:80ms] hover:border-accent/60`}>
-        <span className="font-mono text-xs tracking-[0.06em] text-accent">JOURNEY · FUNDAMENTALS</span>
-        <div className="flex flex-col gap-1.5">
-          <span className="text-[28px] leading-[1.08] font-semibold tracking-[-0.03em] sm:text-[32px]">
-            Level {currentLevel.id} · {currentLevel.title}
-          </span>
-          <span className="text-[15px] text-fg-muted">
-            {activeStep ? (
-              <>
-                {activeStep.kind === "checkpoint" ? "Checkpoint" : `Step ${activeStep.position}`}:{" "}
-                <span lang="es" className="text-fg-soft">
-                  {activeStep.title}
-                </span>
-              </>
-            ) : (
-              "Every step done"
-            )}
-          </span>
-        </div>
-        <div className="flex items-center gap-3">
-          <ProgressBar value={journey.totalSkills ? journey.solidSkills / journey.totalSkills : 0} label="Skills solid" className="flex-1" />
-          <span className="font-mono text-xs text-fg-muted">
-            {journey.solidSkills}/{journey.totalSkills} skills
-          </span>
-        </div>
-        {journey.reviewsDue > 0 && (
-          <Pill tone="note" className="self-start">
-            {journey.reviewsDue} reviews due
-          </Pill>
-        )}
-        <span className={buttonClasses({ variant: "primary", size: "lg", className: "mt-auto w-full sm:w-auto sm:self-start" })}>
-          Continue <span aria-hidden="true">→</span>
+      <Link
+        href="/journey"
+        className={`${card} gap-4 bg-accent text-white shadow-[0_22px_44px_-14px_rgb(51_70_255/0.6)] [animation-delay:80ms]`}
+      >
+        <span aria-hidden="true" className="absolute -top-9 -right-2 text-[170px] leading-none font-extrabold tracking-[-0.08em] text-white/10">
+          {String(currentLevel.id).padStart(2, "0")}
         </span>
+        <div className="relative flex items-start justify-between gap-3">
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <span className="self-start rounded-full bg-white/20 px-2.5 py-1 text-[11px] font-bold tracking-[0.08em]">JOURNEY · LEVEL {currentLevel.id}</span>
+            <span className="text-[30px] leading-[1.05] font-extrabold tracking-[-0.035em]">{currentLevel.title}</span>
+            <span className="text-sm text-white/85">
+              {activeStep ? (
+                <>
+                  {activeStep.kind === "checkpoint" ? "Next: the checkpoint" : "Next: "}
+                  {activeStep.kind === "learn" && (
+                    <span lang="es" className="font-bold text-white">
+                      {activeStep.title}
+                    </span>
+                  )}
+                </>
+              ) : (
+                "Every step done"
+              )}
+            </span>
+          </div>
+          <div className="relative size-16 flex-none">
+            <ProgressRing value={share} size={64} stroke={7} color="#fff" track="rgb(255 255 255 / 0.22)" label={`${journey.solidSkills} of ${journey.totalSkills} skills solid`} />
+            <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center text-[15px] font-extrabold">
+              {Math.round(share * 100)}%
+            </span>
+          </div>
+        </div>
+        <div className="relative mt-auto flex flex-wrap items-center justify-between gap-3">
+          <span className="inline-flex h-12 items-center gap-2 rounded-full bg-white px-5 text-[15px] font-extrabold text-accent-strong">
+            Continue <Arrow />
+          </span>
+          <span className="text-[13px] font-semibold text-white/85">
+            {journey.solidSkills} / {journey.totalSkills} skills solid
+          </span>
+        </div>
       </Link>
 
-      <Link href="/verbs" className={`${card} border-note/30 bg-note/[0.07] [animation-delay:160ms] hover:border-note/55`}>
-        <span className="font-mono text-xs tracking-[0.06em] text-note">VERBS · CONJUGATION CHALLENGE</span>
-        <div className="flex flex-col gap-1.5">
-          <span className="text-[28px] leading-[1.08] font-semibold tracking-[-0.03em] sm:text-[32px]">Every verb, every tense</span>
-          <span className="text-[15px] text-fg-muted">
-            {verbs.started
-              ? `${verbs.started} verb${verbs.started === 1 ? "" : "s"} started · ${verbs.mastered} mastered`
-              : `${verbs.verbs.length} verbs. Master one with ${MASTERED} right in every tense.`}
+      <Link
+        href="/verbs"
+        className={`${card} gap-3.5 bg-tangerine text-[#1c0c05] shadow-[0_22px_44px_-16px_rgb(255_107_61/0.65)] [animation-delay:160ms]`}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="rounded-full bg-[#1c0c05]/10 px-2.5 py-1 text-[11px] font-bold tracking-[0.08em]">VERB CHALLENGE</span>
+          <span className="text-[13px] font-bold">
+            {verbs.started ? `${verbs.started} started · ${verbs.mastered} mastered` : `${verbs.verbs.length} verbs`}
           </span>
         </div>
-        <div aria-hidden="true" lang="es" className="grid h-9 overflow-hidden font-mono text-[17px]">
+        <span className="text-[26px] leading-[1.05] font-extrabold tracking-[-0.035em] sm:text-[30px]">Every verb, every tense</span>
+        <div aria-hidden="true" lang="es" className="grid h-9 overflow-hidden text-[19px] font-bold">
           {TICKER.map((t, i) => (
             <span key={t.verb} className="animate-phrase-cycle [grid-area:1/1] self-center opacity-0" style={{ animationDelay: `${i * 3}s` }}>
-              <span className="text-fg-muted">{t.verb}</span> <span className="text-fg-subtle">→</span> <span className="text-note">{t.form}</span>
+              {t.verb} <span className="opacity-50">→</span> <span className="text-white">{t.form}</span>
             </span>
           ))}
         </div>
-        <span className={buttonClasses({ variant: "light", size: "lg", className: "mt-auto w-full sm:w-auto sm:self-start" })}>
-          {verbs.started ? "Keep conjugating" : "Start a challenge"} <span aria-hidden="true">→</span>
+        <span className="mt-auto flex flex-wrap items-center justify-between gap-3">
+          <span className="inline-flex h-12 items-center gap-2 rounded-full bg-[#1c0c05] px-5 text-[15px] font-extrabold text-white">
+            {verbs.started ? "Keep conjugating" : "Start a challenge"} <Arrow />
+          </span>
+          {!verbs.started && <span className="text-[13px] font-semibold">Master one: {MASTERED} right in every tense</span>}
         </span>
       </Link>
+
+      {journey.reviewsDue > 0 && (
+        <Link
+          href="/review"
+          className="glass-subtle flex animate-rise items-center gap-3.5 rounded-[24px] px-4 py-3.5 text-fg no-underline transition-transform duration-300 ease-spring [animation-delay:240ms] hover:-translate-y-0.5 active:scale-[0.98] sm:col-span-2"
+        >
+          <span aria-hidden="true" className="grid size-10 flex-none place-items-center rounded-[13px] bg-accent-soft text-accent">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+              <path d="M3 3v5h5" />
+              <path d="M12 7v5l3 2" />
+            </svg>
+          </span>
+          <span className="flex flex-1 flex-col">
+            <span className="text-[15px] font-bold">
+              {journey.reviewsDue} review{journey.reviewsDue === 1 ? "" : "s"} due
+            </span>
+            <span className="text-[13px] text-fg-muted">Skills to refresh, mixed into your next session</span>
+          </span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="text-fg-subtle">
+            <path d="m9 6 6 6-6 6" />
+          </svg>
+        </Link>
+      )}
     </div>
   );
 }
@@ -115,8 +169,8 @@ async function Paths() {
 function PathsSkeleton() {
   return (
     <div aria-busy="true" aria-label="Loading" className="grid gap-3 sm:grid-cols-2 sm:gap-4">
-      <div className="h-[260px] animate-pulse rounded-[24px] bg-white/[0.04]" />
-      <div className="h-[260px] animate-pulse rounded-[24px] bg-white/[0.03]" />
+      <div className="h-[220px] animate-pulse rounded-[30px] bg-accent/20" />
+      <div className="h-[200px] animate-pulse rounded-[30px] bg-tangerine/20" />
     </div>
   );
 }

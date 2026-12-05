@@ -72,13 +72,13 @@ export const VERB_USAGE: Record<string, VerbUsage> = {
         form: "habrá",
         plural: "habrán",
         english: "there will be",
-        frames: ["El próximo año ___ elecciones", "Algún día ___ metro en Bogotá"],
+        frames: ["El próximo año ___ elecciones", "Algún día ___ tren a Valparaíso"],
       },
       ind_conditional: {
         form: "habría",
         plural: "habrían",
         english: "there would be",
-        frames: ["Con más plata, ___ más colegios", "Sin la lluvia, ___ más gente"],
+        frames: ["Con más dinero, ___ más colegios", "Sin la lluvia, ___ más gente"],
       },
       ind_present_perfect: {
         form: "ha habido",

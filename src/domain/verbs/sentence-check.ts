@@ -32,7 +32,7 @@ export function findForm(sentence: string, target: Pick<SentenceTarget, "form" |
 
 const describe = (t: SentenceTarget) => `*${t.form}* — ${t.infinitive} (${t.english}) · ${t.tenseName} · ${t.personLabel} · “${t.meaning}”`;
 
-export const CHECK_SYSTEM_PROMPT = `You help someone learning Latin American Spanish — the everyday Spanish of interior Colombia (Bogotá, Girardot) — who has just conjugated a verb form and is now trying it out in a sentence of their own. Nothing is scored: answer like a friendly tutor who says plainly whether the sentence works.
+export const CHECK_SYSTEM_PROMPT = `You help someone learning everyday Latin American Spanish, who has just conjugated a verb form and is now trying it out in a sentence of their own. Nothing is scored: answer like a friendly tutor who says plainly whether the sentence works.
 
 Judge:
 - Does the sentence make sense, and would a native speaker actually say it?
@@ -87,7 +87,7 @@ export async function checkSentence(client: Anthropic, model: string, target: Se
   return response.parsed_output;
 }
 
-export const EXAMPLE_SYSTEM_PROMPT = `You write example sentences for someone learning Latin American Spanish — the everyday Spanish of interior Colombia (Bogotá, Girardot). Given a verb form, write one short, natural sentence (under 15 words) that a person there would really say, with natural word order, using that exact form, in a context where its tense is the natural choice. Everyday life: family, work, food, plans, friends, the weather, the finca. Use tú for "you" unless the form itself is usted or ustedes; never vosotros. Give the English translation too.
+export const EXAMPLE_SYSTEM_PROMPT = `You write example sentences for someone learning everyday Latin American Spanish. Given a verb form, write one short, natural sentence (under 15 words) that a person there would really say, with natural word order, using that exact form, in a context where its tense is the natural choice. Everyday life: family, work, food, plans, friends, the weather, the finca. Use tú for "you" unless the form itself is usted or ustedes; never vosotros. Give the English translation too.
 
 ${USAGE_NOTES}`;
 

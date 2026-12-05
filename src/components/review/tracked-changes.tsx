@@ -4,7 +4,7 @@ import { cn } from "@/components/ui/cn";
 const style: Record<DiffOp["op"], string> = {
   same: "",
   delete: "text-bad line-through decoration-bad/70 decoration-2",
-  insert: "text-accent-bright underline decoration-accent/60 decoration-2 underline-offset-4",
+  insert: "text-accent-strong underline decoration-accent/60 decoration-2 underline-offset-4",
   accent: "text-note underline decoration-note/60 decoration-2 underline-offset-4",
 };
 

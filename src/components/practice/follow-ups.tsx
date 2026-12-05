@@ -65,7 +65,7 @@ export function FollowUps({ attemptId }: { attemptId: string }) {
     <section aria-label="Ask about this answer" className="flex flex-col gap-3">
       {exchanges.map((e, i) => (
         <div key={i} className="flex animate-pop flex-col gap-3">
-          <p className="m-0 self-end rounded-2xl rounded-br-md bg-accent/12 px-4 py-2.5 text-[15px] text-accent-bright">{e.question}</p>
+          <p className="m-0 self-end rounded-2xl rounded-br-md bg-accent/12 px-4 py-2.5 text-[15px] text-accent-strong">{e.question}</p>
           <div className="glass-subtle rounded-[18px] p-4 sm:px-5" aria-live="polite" aria-busy={e.streaming}>
             {e.answer ? (
               <Explanation text={e.answer} />
@@ -82,7 +82,7 @@ export function FollowUps({ attemptId }: { attemptId: string }) {
       {left > 0 && (
         <form
           className={cn(
-            "flex items-end gap-2 rounded-2xl border border-white/[0.08] bg-white/[0.025] py-2 pr-2 pl-4 transition-colors duration-200 focus-within:border-white/[0.16]",
+            "flex items-end gap-2 rounded-2xl border border-ink/[0.08] bg-white/50 py-2 pr-2 pl-4 transition-colors duration-200 focus-within:border-accent/50",
             streaming && "opacity-60",
           )}
           onSubmit={(e) => {
@@ -116,7 +116,7 @@ export function FollowUps({ attemptId }: { attemptId: string }) {
             type="submit"
             disabled={!question.trim() || streaming}
             aria-label="Ask"
-            className="flex size-10 flex-none cursor-pointer items-center justify-center rounded-xl bg-accent/15 text-accent-bright transition-[transform,background] duration-200 ease-spring hover:-translate-y-px hover:bg-accent/25 disabled:cursor-default disabled:opacity-40 disabled:hover:translate-y-0"
+            className="flex size-10 flex-none cursor-pointer items-center justify-center rounded-xl bg-accent/15 text-accent-strong transition-[transform,background] duration-200 ease-spring hover:-translate-y-px hover:bg-accent/25 disabled:cursor-default disabled:opacity-40 disabled:hover:translate-y-0"
           >
             <svg
               width="16"

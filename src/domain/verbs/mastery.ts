@@ -11,6 +11,9 @@ export const VERB_LEVELS = [
 ] as const;
 export const MASTERED = VERB_LEVELS[VERB_LEVELS.length - 1].at;
 
+// Goals track every verb in every chosen tense, so they're for a handful of verbs at a time.
+export const GOAL_MAX_VERBS = 10;
+
 export type VerbLevel = (typeof VERB_LEVELS)[number];
 
 // The level a count of correct answers has reached; null below the first.

@@ -2,19 +2,14 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { LevelTrack } from "@/components/journey/level-track";
 import { StepCard } from "@/components/journey/step-card";
-import { ButtonLink } from "@/components/ui/button";
-import { Dock } from "@/components/ui/dock";
+import { cn } from "@/components/ui/cn";
 import { Pill } from "@/components/ui/pill";
-import { SubmitButton } from "@/components/ui/submit-button";
-import { BackLink, TopBar } from "@/components/ui/top-bar";
-import { Wordmark } from "@/components/ui/wordmark";
 import { getJourney } from "@/data/journey";
 import { getCurrentUser } from "@/lib/auth";
-import { startPractice } from "@/app/practice/actions";
 
 export default function JourneyPage({ searchParams }: PageProps<"/journey">) {
   return (
-    <div className="spotlight flex min-h-app flex-col">
+    <div className="flex min-h-app flex-col">
       <Suspense fallback={<JourneySkeleton />}>
         <Journey searchParams={searchParams} />
       </Suspense>
@@ -29,117 +24,101 @@ async function Journey({ searchParams }: { searchParams: PageProps<"/journey">["
   const { currentLevel, viewedLevel, steps, activeStep } = journey;
   const learnSteps = steps.filter((s) => s.kind === "learn").length;
   const pastLevel = viewedLevel.id !== currentLevel.id;
-  const stats = (
-    <>
-      <Pill>
-        <span>
-          <span className="font-semibold text-fg">{journey.solidSkills}</span> of {journey.totalSkills} skills solid
-        </span>
-      </Pill>
-      {journey.reviewsDue > 0 && <Pill tone="note">{journey.reviewsDue} reviews due</Pill>}
-    </>
-  );
-  // Picking up where you left off is one tap; a first visit to a step opens its intro.
-  const resume = activeStep?.kind === "learn" && (journey.sessionsByStep[activeStep.id] ?? 0) > 0;
 
   return (
-    <>
-      <TopBar>
-        <BackLink href="/">Home</BackLink>
-        <Wordmark />
-        <div className="hidden items-center gap-2.5 sm:ml-auto sm:flex">{stats}</div>
-      </TopBar>
+    <main className="mx-auto flex w-full max-w-[720px] flex-col gap-5 px-5 pt-6 sm:gap-7 sm:px-8 sm:pt-10">
+      <header className="flex animate-rise items-end justify-between gap-4">
+        <h1 className="m-0 text-[38px] leading-none font-extrabold tracking-[-0.045em] sm:text-[52px]">Journey</h1>
+        <span className="pb-1 text-[13px] font-bold text-fg-muted">
+          Level {currentLevel.id} of {journey.levels.length}
+        </span>
+      </header>
 
-      <main className="mx-auto flex w-full max-w-[1120px] flex-col gap-6 px-4 pt-4 pb-32 sm:gap-10 sm:px-8 sm:pt-6 sm:pb-12">
+      <div className="animate-rise [animation-delay:60ms]">
         <LevelTrack levels={journey.levels} viewedId={viewedLevel.id} />
+      </div>
 
-        <div key={viewedLevel.id} className="flex animate-rise flex-col gap-2.5">
-          <span className="font-mono text-xs tracking-[0.06em] text-fg-muted">
+      <section key={viewedLevel.id} aria-label={`Level ${viewedLevel.id}`} className="flex animate-rise flex-col gap-3 [animation-delay:120ms]">
+        <div className="flex flex-col gap-1">
+          <span className="text-[11px] font-extrabold tracking-[0.08em] text-accent">
             LEVEL {viewedLevel.id}
             {pastLevel && " · COMPLETE"}
             {activeStep?.kind === "learn" && ` · STEP ${activeStep.position} OF ${learnSteps}`}
             {activeStep?.kind === "checkpoint" && " · CHECKPOINT"}
           </span>
-          <h1 className="m-0 text-[34px] leading-[1.05] font-semibold tracking-[-0.04em] sm:text-[52px]">{viewedLevel.title}</h1>
-          <p className="m-0 text-[15px] leading-relaxed text-fg-muted sm:text-base">
+          <h2 className="m-0 text-[28px] leading-tight font-extrabold tracking-[-0.035em] sm:text-[34px]">{viewedLevel.title}</h2>
+          <p className="m-0 text-[15px] leading-relaxed text-fg-soft">
             {viewedLevel.summary}
             {pastLevel && (
               <>
                 {" "}
-                <Link href="/journey" className="text-accent no-underline hover:text-accent-bright">
+                <Link href="/journey" className="font-bold text-accent no-underline hover:text-accent-strong">
                   Back to Level {currentLevel.id} →
                 </Link>
               </>
             )}
           </p>
-          <div className="flex flex-wrap gap-2 pt-1 sm:hidden">{stats}</div>
         </div>
-
-        <ol key={`steps-${viewedLevel.id}`} className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(230px,1fr))] gap-2.5 p-0 sm:gap-3">
-          {steps.map((step, i) => (
-            <StepCard
-              key={step.id}
-              step={step}
-              index={i}
-              solid={step.state === "active" ? journey.activeStepSolid : 0}
-              sessions={journey.sessionsByStep[step.id] ?? 0}
-            />
-          ))}
-        </ol>
-      </main>
-
-      {activeStep && (
-        <Dock className="sm:hidden">
-          {resume ? (
-            <form action={startPractice.bind(null, activeStep.id)}>
-              <SubmitButton size="lg" pendingLabel="Starting" className="w-full">
-                Continue ·{" "}
-                <span lang="es" className="min-w-0 truncate">
-                  {activeStep.title}
-                </span>{" "}
-                <span aria-hidden="true">→</span>
-              </SubmitButton>
-            </form>
-          ) : (
-            <ButtonLink href={`/steps/${activeStep.id}`} size="lg" className="w-full">
-              {activeStep.kind === "checkpoint" ? "Take the checkpoint" : "Start"} ·{" "}
-              <span lang="es" className="min-w-0 truncate">
-                {activeStep.title}
-              </span>{" "}
-              <span aria-hidden="true">→</span>
-            </ButtonLink>
+        <div aria-hidden="true" className="grid gap-[5px]" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
+          {steps.map((s) => {
+            const part = s.state === "done" ? 1 : s.state === "active" && s.skillCount ? journey.activeStepSolid / s.skillCount : 0;
+            return (
+              <span key={s.id} className="h-1.5 overflow-hidden rounded-full bg-accent/15">
+                <span className="block h-full rounded-full bg-accent transition-[width] duration-1000 ease-liquid" style={{ width: `${part * 100}%` }} />
+              </span>
+            );
+          })}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Pill>
+            <span>
+              <span className="text-fg">{journey.solidSkills}</span> of {journey.totalSkills} skills solid
+            </span>
+          </Pill>
+          {journey.reviewsDue > 0 && (
+            <Link href="/review" className="no-underline">
+              <Pill tone="note">{journey.reviewsDue} reviews due</Pill>
+            </Link>
           )}
-        </Dock>
-      )}
-    </>
+        </div>
+      </section>
+
+      <ol key={`steps-${viewedLevel.id}`} aria-label="Steps" className="m-0 flex list-none flex-col gap-3 p-0">
+        {steps.map((step, i) => (
+          <StepCard
+            key={step.id}
+            step={step}
+            index={i}
+            last={i === steps.length - 1}
+            solid={step.state === "active" ? journey.activeStepSolid : 0}
+            sessions={journey.sessionsByStep[step.id] ?? 0}
+          />
+        ))}
+      </ol>
+    </main>
   );
 }
 
 // Shown for the moment it takes to read the session and load progress.
 function JourneySkeleton() {
+  const block = "animate-pulse bg-white/60";
   return (
-    <>
-      <TopBar>
-        <BackLink href="/">Home</BackLink>
-        <Wordmark />
-      </TopBar>
-      <main
-        aria-busy="true"
-        aria-label="Loading your journey"
-        className="mx-auto flex w-full max-w-[1120px] flex-col gap-6 px-4 pt-4 sm:gap-10 sm:px-8 sm:pt-6"
-      >
-        <div className="h-[66px] animate-pulse rounded-2xl bg-white/[0.03]" />
-        <div className="flex flex-col gap-3">
-          <div className="h-3 w-40 animate-pulse rounded bg-white/[0.05]" />
-          <div className="h-12 w-[min(480px,80%)] animate-pulse rounded-xl bg-white/[0.05]" />
-        </div>
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(230px,1fr))] gap-3">
-          <div className="col-span-full h-[180px] animate-pulse rounded-[20px] bg-white/[0.04]" />
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="h-[120px] animate-pulse rounded-[20px] bg-white/[0.03]" />
-          ))}
-        </div>
-      </main>
-    </>
+    <main
+      aria-busy="true"
+      aria-label="Loading your journey"
+      className="mx-auto flex w-full max-w-[720px] flex-col gap-5 px-5 pt-6 sm:gap-7 sm:px-8 sm:pt-10"
+    >
+      <div className={cn(block, "h-10 w-44 rounded-xl")} />
+      <div className="flex gap-2">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className={cn(block, "h-10 w-32 rounded-full")} />
+        ))}
+      </div>
+      <div className={cn(block, "h-24 rounded-2xl")} />
+      {[0, 1].map((i) => (
+        <div key={i} className={cn(block, "h-[52px] rounded-2xl")} />
+      ))}
+      <div className={cn(block, "h-[180px] rounded-[26px]")} />
+    </main>
   );
 }

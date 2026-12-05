@@ -67,11 +67,11 @@ export function AttemptCard({ attempt, number }: { attempt: ReviewedAttempt; num
       )}
 
       {attempt.followUps.length > 0 && (
-        <section aria-label="Your questions" className="flex flex-col gap-3 border-t border-white/[0.06] pt-4">
+        <section aria-label="Your questions" className="flex flex-col gap-3 border-t border-ink/[0.08] pt-4">
           {attempt.followUps.map((f, i) => (
             <div key={i} className="flex flex-col gap-2.5">
-              <p className="m-0 self-end rounded-2xl rounded-br-md bg-accent/12 px-4 py-2.5 text-[15px] text-accent-bright">{f.question}</p>
-              <div className="rounded-[18px] bg-white/[0.03] p-4 sm:px-5">
+              <p className="m-0 self-end rounded-2xl rounded-br-md bg-accent/12 px-4 py-2.5 text-[15px] text-accent-strong">{f.question}</p>
+              <div className="rounded-[18px] bg-white/55 p-4 sm:px-5">
                 <Explanation text={f.answer} />
               </div>
             </div>

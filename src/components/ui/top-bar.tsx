@@ -8,7 +8,7 @@ export function TopBar({ children, className }: { children: ReactNode; className
   return (
     <header
       className={cn(
-        "sticky top-[calc(env(safe-area-inset-top)+3px)] z-40 flex min-h-14 items-center justify-between gap-3 border-b border-white/[0.06] bg-night/70 px-4 py-2 backdrop-blur-xl",
+        "sticky top-[env(safe-area-inset-top)] z-40 flex min-h-14 items-center justify-between gap-3 bg-ground/70 px-4 py-2 backdrop-blur-xl backdrop-saturate-150",
         "sm:static sm:min-h-0 sm:border-0 sm:bg-transparent sm:px-8 sm:py-5 sm:backdrop-blur-none",
         className,
       )}
@@ -24,7 +24,7 @@ export function BackLink({ href, children }: { href: string; children: ReactNode
   return (
     <Link
       href={href}
-      className="-ml-2 flex h-10 items-center gap-1 rounded-xl px-2 text-[15px] font-medium text-fg-soft no-underline transition-colors duration-200 hover:text-fg active:text-fg sm:order-last sm:ml-0 sm:text-sm"
+      className="-ml-1 flex h-10 items-center gap-1 rounded-full border border-white bg-white/70 pr-3.5 pl-2 text-[15px] font-semibold text-fg-soft no-underline shadow-[0_6px_16px_-10px_rgb(20_24_60/0.35)] backdrop-blur-xl transition-[color,transform] duration-200 ease-spring hover:text-fg active:scale-95 sm:order-last sm:ml-0 sm:pl-3.5 sm:text-sm"
     >
       <svg
         width="18"

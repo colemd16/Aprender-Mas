@@ -9,7 +9,7 @@ import { stepProgress, steps, verbForms, verbProgress, verbs } from "@/db/schema
 import { gradeForm, type FormExercise } from "@/domain/grading/form-grader";
 import { findActiveStep } from "@/domain/progress/journey";
 import { englishMeaning, firstSense, verbEnglish, type VerbEnglish } from "@/domain/verbs/english";
-import type { AccentMode, GradeResult } from "@/domain/grading/types";
+import type { GradeResult } from "@/domain/grading/types";
 import type { SentenceTarget } from "@/domain/verbs/sentence-check";
 import { levelFor, masteryShare, planVerbCards, verbLevel, type PlannedVerbCard, type VerbLevel } from "@/domain/verbs/mastery";
 import {
@@ -162,9 +162,10 @@ export async function getVerbDetail(userId: string, infinitive: string) {
   };
 }
 
-// A challenge: one verb (in one tense, chosen tenses, or all of them — practiced until each
-// reaches `goal` right answers, when there's a goal), or a mix from a set of verbs.
-export type ChallengeOptions = { verb?: string; tense?: string; set?: VerbSet; tenses?: string[]; goal?: number };
+// A challenge: verbs picked by hand (`verbs`), one verb (`verb`), or a set of them — in one
+// tense, the chosen tenses, or all of them. With a goal, each verb-and-tense is practiced
+// until it reaches `goal` right answers.
+export type ChallengeOptions = { verb?: string; verbs?: string[]; tense?: string; set?: VerbSet; tenses?: string[]; goal?: number };
 
 // Who a card is about, in both languages. Él, ella and usted share a form (as do ellos,
 // ellas and ustedes), so each card picks one: "she used to play" reads like something
@@ -215,9 +216,11 @@ export type VerbCardRef = { infinitive: string; tenseId: string; person: Person;
 export async function planVerbChallenge(userId: string, options: ChallengeOptions, previous?: PlannedVerbCard, count = 20): Promise<VerbCard[]> {
   const [all, progress] = await Promise.all([getCatalog(), getProgress(userId, options.verb)]);
   const chosen = options.tense ? [options.tense] : options.tenses?.length ? options.tenses : null;
-  const tenseFilter = options.verb ? chosen : (chosen ?? ["ind_present"]);
+  const picked = options.verbs?.length ? options.verbs : options.verb ? [options.verb] : null;
+  // Verbs picked by hand default to all their tenses; a whole set to the present.
+  const tenseFilter = picked ? chosen : (chosen ?? ["ind_present"]);
   let pool: CatalogVerb[];
-  if (options.verb) pool = all.get(options.verb) ? [all.get(options.verb)!] : [];
+  if (picked) pool = picked.flatMap((v) => (all.has(v) ? [all.get(v)!] : []));
   else {
     const set = options.set ?? "common";
     pool = [...all.values()].filter((v) =>
@@ -271,7 +274,7 @@ export type VerbGrade = { result: GradeResult; correct: number; tenseLevelUp: Ve
 type FormRow = typeof verbForms.$inferSelect;
 
 // An ordinary card: the form for its person, checked against every form of the verb.
-function gradePersonal(card: VerbCardRef, forms: FormRow[], known: FormExercise["verbForms"], answer: string, accentMode: AccentMode) {
+function gradePersonal(card: VerbCardRef, forms: FormRow[], known: FormExercise["verbForms"], answer: string) {
   const expected = forms.find((f) => f.tenseId === card.tenseId && f.person === card.person);
   if (!expected) return null;
   const exercise: FormExercise = {
@@ -286,12 +289,11 @@ function gradePersonal(card: VerbCardRef, forms: FormRow[], known: FormExercise[
     },
     verbForms: known,
   };
-  return gradeForm(exercise, answer, accentMode);
+  return gradeForm(exercise, answer);
 }
 
-// Grades one answer and counts it. A right answer (or one only missing an accent, unless
-// accents are strict) adds one to the verb's count in that tense.
-export async function gradeVerbAnswer(userId: string, card: VerbCardRef, answer: string, accentMode: AccentMode): Promise<VerbGrade | null> {
+// Grades one answer and counts it. A right answer (or one only missing an accent) adds one to the verb's count in that tense.
+export async function gradeVerbAnswer(userId: string, card: VerbCardRef, answer: string): Promise<VerbGrade | null> {
   const verb = (await getCatalog()).get(card.infinitive);
   const tense = verb?.tenses.find((t) => t.tenseId === card.tenseId);
   if (!verb || !tense) return null;
@@ -300,8 +302,8 @@ export async function gradeVerbAnswer(userId: string, card: VerbCardRef, answer:
   const forms = await db.select().from(verbForms).where(eq(verbForms.infinitive, card.infinitive));
   const known = forms.map((f) => ({ tenseId: f.tenseId as TenseId, person: f.person, form: f.form, alternates: f.alternates }));
   const result = card.impersonal
-    ? gradeImpersonal(card.infinitive, card.tenseId as TenseId, answer, known, accentMode)
-    : gradePersonal(card, forms, known, answer, accentMode);
+    ? gradeImpersonal(card.infinitive, card.tenseId as TenseId, answer, known)
+    : gradePersonal(card, forms, known, answer);
   if (!result) return null;
   const right = result.verdict !== "incorrect" ? 1 : 0;
 

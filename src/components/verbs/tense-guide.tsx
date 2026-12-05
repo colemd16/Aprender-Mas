@@ -35,7 +35,7 @@ export function TenseGuide({ tenseId, meaning, taught }: { tenseId: TenseId; mea
             · {tense.nameEs}
           </span>
         </h3>
-        {meaning && <p className="m-0 text-[15px] text-accent-bright">“{meaning}”</p>}
+        {meaning && <p className="m-0 text-[15px] text-accent-strong">“{meaning}”</p>}
       </div>
 
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
@@ -49,13 +49,13 @@ export function TenseGuide({ tenseId, meaning, taught }: { tenseId: TenseId; mea
 
       <div className="flex flex-wrap gap-1.5">
         {guide.signals.map((s) => (
-          <span key={s} lang="es" className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[13px] text-fg-soft">
+          <span key={s} lang="es" className="rounded-full border border-ink/10 bg-white/65 px-2.5 py-1 text-[13px] text-fg-soft">
             {s}
           </span>
         ))}
       </div>
 
-      <div className="flex flex-col gap-1 rounded-[16px] bg-white/[0.03] p-4">
+      <div className="flex flex-col gap-1 rounded-[16px] bg-white/55 p-4">
         <span className="text-xs font-semibold tracking-[0.04em] text-fg-muted uppercase">How it&apos;s built</span>
         <p className="m-0 text-[14px] leading-relaxed text-fg-soft">{guide.build}</p>
       </div>
@@ -72,7 +72,7 @@ export function TenseGuide({ tenseId, meaning, taught }: { tenseId: TenseId; mea
           {step ? (
             <>
               {covered ? "Covered in the journey: " : "Not covered in the journey yet — it's taught in "}
-              <Link href={`/steps/${step.id}`} className="text-accent no-underline hover:text-accent-bright">
+              <Link href={`/steps/${step.id}`} className="text-accent no-underline hover:text-accent-strong">
                 Level {step.level} · {step.title}
               </Link>
             </>

@@ -31,9 +31,9 @@ export const GenerationOutput = z.object({
 export const GENERATION_SYSTEM_PROMPT = `You write practice sentences for a Spanish grammar app. The learner is an English speaker becoming fluent in everyday Latin American Spanish. Each sentence is shown in English; the learner types or says it in Spanish and is graded on grammar, never on vocabulary.
 
 Voice and setting
-- Write like people from the Colombian interior — Girardot, Melgar, Fusagasugá, Ibagué and Bogotá. Everyday life there: tierra caliente weekends at the finca or the pool, the Magdalena river, people from Bogotá coming down on puente festivo, going up to Bogotá, the bus terminal, the plaza de mercado, work, family, neighbors, fútbol.
-- Interior food and phrases fit naturally when they suit the sentence (not in every one): tinto, onces, almojábanas, achiras, lechona, tamal tolimense, avena; qué pena, a la orden, regáleme, ¿qué más?, bacano, de una, ahorita.
-- Avoid Caribbean-coast settings and slang (Cartagena, the beach, ajá, eche, vaina) and Mexican or Spain usage.
+- Write everyday life anywhere in Latin America: work, family, friends, neighbors, the market, the bus or the metro, weekends, fútbol, the beach or the mountains — whatever suits the sentence.
+- Most sentences name no place at all, like real speech. About one in four should mention a city, country or local dish, and only where it belongs in the sentence (never tacked on as "… in Lima" at the end). When they do, spread them around the region — Mexico, Central America, the Caribbean, Colombia, Venezuela, Ecuador, Peru, Bolivia, Chile, Argentina, Uruguay, Paraguay — never the same country twice in a batch: tacos al pastor, empanadas salteñas, ceviche, arepas, mate, pupusas, gallo pinto.
+- Keep the Spanish itself neutral and widely understood: tú (never voseo), no strongly regional slang, nothing from Spain.
 
 Every sentence
 - Is something a person would really say. Avoid textbook clichés.

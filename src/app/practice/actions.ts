@@ -9,7 +9,6 @@ import { endSession, recordAttempt, startSession } from "@/data/attempts";
 import { getAccentLexicon } from "@/data/lexicon";
 import {
   canOpenStep,
-  getAccentMode,
   getNextStep,
   getOwnedSession,
   getSessionPlan,
@@ -72,17 +71,16 @@ export async function submitAnswer(input: AnswerInput): Promise<AnswerFeedback> 
   const answer = input.answer.slice(0, 500);
   if (!answer.trim()) return { ok: false, message: "Type an answer first." };
 
-  const accentMode = await getAccentMode(user.id);
   let result;
   try {
     if (input.item.kind === "form") {
       const exercise = await loadFormExercise(input.item.skillId);
       if (!exercise) return { ok: false, message: "That question isn't available any more." };
-      result = gradeForm(exercise, answer, accentMode);
+      result = gradeForm(exercise, answer);
     } else {
       const exercise = await loadSentenceExercise(input.item.exerciseId);
       if (!exercise) return { ok: false, message: "That sentence isn't available any more." };
-      result = await gradeSentence(exercise, answer, { client: anthropic(), model: GRADING_MODEL, accentMode, lexicon: await getAccentLexicon() });
+      result = await gradeSentence(exercise, answer, { client: anthropic(), model: GRADING_MODEL, lexicon: await getAccentLexicon() });
     }
   } catch (err) {
     if (err instanceof GradingUnavailableError) return { ok: false, message: "Couldn't grade that one — try again." };

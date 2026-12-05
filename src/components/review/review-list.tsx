@@ -33,7 +33,7 @@ export function ReviewList({ attempts }: { attempts: ReviewedAttempt[] }) {
               onClick={() => setFilter(f.id)}
               className={cn(
                 "inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border px-4 text-[13px] font-medium transition-colors duration-200",
-                filter === f.id ? "border-accent/40 bg-accent/12 text-accent-bright" : "border-white/[0.08] bg-white/[0.03] text-fg-soft hover:text-fg",
+                filter === f.id ? "border-accent/40 bg-accent/12 text-accent-strong" : "border-ink/[0.08] bg-white/55 text-fg-soft hover:text-fg",
               )}
             >
               {f.label}
@@ -50,7 +50,7 @@ export function ReviewList({ attempts }: { attempts: ReviewedAttempt[] }) {
           </div>
         ))
       ) : (
-        <p className="m-0 rounded-[22px] bg-white/[0.03] p-6 text-fg-muted">{filter === "missed" ? "Nothing missed in this session." : "Nothing to show here."}</p>
+        <p className="m-0 rounded-[22px] bg-white/55 p-6 text-fg-muted">{filter === "missed" ? "Nothing missed in this session." : "Nothing to show here."}</p>
       )}
     </div>
   );

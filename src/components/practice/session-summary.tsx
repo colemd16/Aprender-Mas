@@ -29,7 +29,7 @@ export function SessionSummaryView({ sessionId, summary, kind, stepId, stepTitle
   const ring = upNext ? 120 : 168;
 
   return (
-    <div className="flex min-h-app flex-col bg-[radial-gradient(800px_420px_at_40%_40%,rgb(91_224_160/0.07),transparent_70%)]">
+    <div className="flex min-h-app flex-col">
       <TopBar>
         <Wordmark />
       </TopBar>
@@ -38,7 +38,7 @@ export function SessionSummaryView({ sessionId, summary, kind, stepId, stepTitle
           <div className="relative flex-none" style={{ width: ring, height: ring }}>
             <ProgressRing value={value} size={ring} stroke={upNext ? 10 : 12} color={ringColor} />
             <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <span className={upNext ? "text-[32px] font-semibold tracking-[-0.04em]" : "text-[44px] font-semibold tracking-[-0.04em]"}>
+              <span className={upNext ? "text-[32px] font-extrabold tracking-[-0.045em]" : "text-[44px] font-extrabold tracking-[-0.045em]"}>
                 {Math.round(value * 100)}%
               </span>
               <span className="font-mono text-xs text-fg-muted">
@@ -52,7 +52,7 @@ export function SessionSummaryView({ sessionId, summary, kind, stepId, stepTitle
                 <span className={`self-start rounded-full px-3 py-1.5 text-[13px] font-semibold ${cp.passed ? "bg-ok/12 text-ok" : "bg-note/12 text-note"}`}>
                   {cp.passed ? "Checkpoint passed" : "Not yet"}
                 </span>
-                <h1 className="m-0 text-[32px] leading-[1.05] font-semibold tracking-[-0.04em] sm:text-[40px]">
+                <h1 className="m-0 text-[32px] leading-[1.05] font-extrabold tracking-[-0.045em] sm:text-[40px]">
                   {cp.passed ? `Level ${levelId} complete` : `Level ${levelId} checkpoint`}
                 </h1>
                 <p className="m-0 text-fg-muted">
@@ -66,7 +66,7 @@ export function SessionSummaryView({ sessionId, summary, kind, stepId, stepTitle
                 <span className="self-start rounded-full bg-ok/12 px-3 py-1.5 text-[13px] font-semibold text-ok">
                   {stepComplete ? "Step complete" : "Session done"}
                 </span>
-                <h1 lang="es" className="m-0 text-[32px] leading-[1.05] font-semibold tracking-[-0.04em] sm:text-[40px]">
+                <h1 lang="es" className="m-0 text-[32px] leading-[1.05] font-extrabold tracking-[-0.045em] sm:text-[40px]">
                   {stepTitle}
                 </h1>
                 <p className="m-0 text-fg-muted">

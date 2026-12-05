@@ -20,7 +20,7 @@ export const CONCEPTS: ConceptDef[] = [
     explanation: `**Ser** describes what something *is* — the facts that define it.
 
 - Identity and profession: *Soy ingeniero.* *Ella es mi hermana.*
-- Origin and material: *Somos de Colombia.* *La mesa es de madera.*
+- Origin and material: *Somos de Chile.* *La mesa es de madera.*
 - Characteristics: *Él es alto y muy paciente.*
 - Time and dates: *Son las tres.* *Hoy es martes.*
 - Where an **event** takes place: *La fiesta es en mi casa.*`,
@@ -35,7 +35,7 @@ export const CONCEPTS: ConceptDef[] = [
     summary: "Location, conditions, emotions and states that can change.",
     explanation: `**Estar** describes how or where something *is right now*.
 
-- Location of people and things: *Estoy en Medellín.* *Las llaves están en la mesa.*
+- Location of people and things: *Estoy en Lima.* *Las llaves están en la mesa.*
 - Conditions and emotions: *Estamos cansados.* *¿Estás bien?*
 - Results of a change: *La puerta está abierta.*
 
@@ -176,7 +176,7 @@ Signals: *ayer, anoche, el año pasado, una vez, de repente*.
     explanation: `The **imperfect** paints the background: what *was happening*, what things *were like*, what you *used to do*.
 
 - Descriptions: *La casa era grande.* *Estaba cansado.*
-- Habits: *Cuando era niño, vivía en Cali.*
+- Habits: *Cuando era niño, vivía en Guadalajara.*
 - Ongoing actions: *Hablábamos por teléfono.*
 
 Only three verbs are irregular: **ser** (era), **ir** (iba), **ver** (veía).`,

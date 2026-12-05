@@ -11,16 +11,17 @@ import { ProgressRing } from "@/components/ui/progress-ring";
 import { BackLink, TopBar } from "@/components/ui/top-bar";
 import { Wordmark } from "@/components/ui/wordmark";
 import { levelTone, TENSE_GROUPS } from "@/components/verbs/levels";
+import { setupHref } from "@/components/verbs/setup-links";
 import { InfoIcon, TenseInfo } from "@/components/verbs/tense-guide";
 import { getTaughtTenses, getVerbDetail } from "@/data/verbs";
 import { MASTERED, nextLevel } from "@/domain/verbs/mastery";
 import { getCurrentUser } from "@/lib/auth";
 
-export const metadata: Metadata = { title: "Verb · Aprender Más" };
+export const metadata: Metadata = { title: "Verb · Morph" };
 
 export default function VerbPage({ params }: PageProps<"/verbs/[verb]">) {
   return (
-    <div className="spotlight flex min-h-app flex-col">
+    <div className="flex min-h-app flex-col">
       <TopBar>
         <BackLink href="/verbs">Verbs</BackLink>
         <Wordmark />
@@ -54,7 +55,7 @@ async function Verb({ params }: { params: PageProps<"/verbs/[verb]">["params"] }
       <div className="flex animate-rise flex-wrap items-center gap-5 sm:gap-7">
         <div className="relative size-[104px] flex-none">
           <ProgressRing value={verb.share} size={104} stroke={9} color={verb.level === "Mastered" ? "var(--color-ok)" : "var(--color-accent)"} />
-          <span className="absolute inset-0 flex items-center justify-center text-[24px] font-semibold tracking-[-0.03em]">
+          <span className="absolute inset-0 flex items-center justify-center text-[24px] font-extrabold tracking-[-0.035em]">
             {Math.round(verb.share * 100)}%
           </span>
         </div>
@@ -63,7 +64,7 @@ async function Verb({ params }: { params: PageProps<"/verbs/[verb]">["params"] }
             {verb.level ?? "Not started"}
             {verb.irregular && <span className="text-fg-muted"> · irregular</span>}
           </span>
-          <h1 lang="es" className="m-0 text-[40px] leading-none font-semibold tracking-[-0.04em] sm:text-[56px]">
+          <h1 lang="es" className="m-0 text-[40px] leading-none font-extrabold tracking-[-0.045em] sm:text-[56px]">
             {verb.infinitive}
           </h1>
           <p className="m-0 text-[15px] text-fg-muted">{verb.english}</p>
@@ -91,7 +92,7 @@ async function Verb({ params }: { params: PageProps<"/verbs/[verb]">["params"] }
                 tenseIds={rows.map((t) => t.tenseId)}
                 title={g.title}
                 taught={taught}
-                className="flex cursor-pointer items-center gap-1.5 transition-colors hover:text-accent-bright"
+                className="flex cursor-pointer items-center gap-1.5 transition-colors hover:text-accent-strong"
               >
                 {g.title} <span className="text-fg-muted">{<InfoIcon />}</span>
               </TenseInfo>
@@ -103,7 +104,7 @@ async function Verb({ params }: { params: PageProps<"/verbs/[verb]">["params"] }
                   <li key={t.tenseId}>
                     <Link
                       href={practice(t.tenseId)}
-                      className="glass-subtle flex flex-col gap-2.5 rounded-[16px] px-4 py-3.5 text-fg no-underline transition-[transform,border-color] duration-200 ease-spring hover:-translate-y-0.5 hover:border-white/16 active:scale-[0.98]"
+                      className="glass-subtle flex flex-col gap-2.5 rounded-[16px] px-4 py-3.5 text-fg no-underline transition-[transform,border-color] duration-200 ease-spring hover:-translate-y-0.5 hover:bg-white/85 active:scale-[0.98]"
                     >
                       <span className="flex items-baseline justify-between gap-3">
                         <span className="flex min-w-0 items-center gap-2">
@@ -137,13 +138,12 @@ async function Verb({ params }: { params: PageProps<"/verbs/[verb]">["params"] }
       )}
 
       <Dock className="[animation-delay:200ms]">
-        {/* Sets this verb up in the challenge: pick a goal level and the tenses, then practice
-            just this verb until it gets there. */}
-        <ButtonLink href={`/verbs?verb=${encodeURIComponent(verb.infinitive)}#setup`} size="lg" className="w-full sm:w-auto">
-          Master{" "}
-          <span lang="es" className="min-w-0 truncate">
-            {verb.infinitive}
-          </span>{" "}
+        {/* Opens the practice setup with this verb picked, on the tenses step. The words
+            share one span: in the button's flex row, separate pieces would each get its gap. */}
+        <ButtonLink href={setupHref({ verbs: [verb.infinitive] }, "tenses")} size="lg" className="w-full sm:w-auto">
+          <span className="min-w-0 truncate">
+            Practice <span lang="es">{verb.infinitive}</span>
+          </span>
           <span aria-hidden="true">→</span>
         </ButtonLink>
       </Dock>
@@ -154,9 +154,9 @@ async function Verb({ params }: { params: PageProps<"/verbs/[verb]">["params"] }
 function VerbSkeleton() {
   return (
     <main aria-busy="true" aria-label="Loading verb" className="mx-auto flex w-full max-w-[880px] flex-col gap-4 px-4 pt-5 sm:px-8 sm:pt-8">
-      <div className="h-[104px] animate-pulse rounded-[22px] bg-white/[0.04]" />
+      <div className="h-[104px] animate-pulse rounded-[22px] bg-white/65" />
       {[0, 1, 2, 3, 4].map((i) => (
-        <div key={i} className="h-[66px] animate-pulse rounded-[16px] bg-white/[0.03]" />
+        <div key={i} className="h-[66px] animate-pulse rounded-[16px] bg-white/55" />
       ))}
     </main>
   );

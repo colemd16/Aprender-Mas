@@ -5,7 +5,7 @@ import { PracticeSession } from "@/components/practice/practice-session";
 import { getOwnedSession, getSessionPlan, getStepProgress } from "@/data/practice";
 import { getCurrentUser } from "@/lib/auth";
 
-export const metadata: Metadata = { title: "Practice · Aprender Más" };
+export const metadata: Metadata = { title: "Practice · Morph" };
 
 export default function PracticePage({ params }: PageProps<"/practice/[sessionId]">) {
   return (
@@ -48,9 +48,9 @@ function PracticeSkeleton() {
       aria-label="Preparing your session"
       className="mx-auto flex min-h-app w-full max-w-[840px] flex-col gap-6 px-4 pt-16 sm:justify-center sm:gap-8 sm:px-8 sm:pt-0"
     >
-      <div className="h-7 w-40 animate-pulse rounded-full bg-white/[0.05]" />
-      <div className="h-14 w-[min(520px,90%)] animate-pulse rounded-xl bg-white/[0.05]" />
-      <div className="h-[92px] animate-pulse rounded-[22px] bg-white/[0.04]" />
+      <div className="h-7 w-40 animate-pulse rounded-full bg-white/75" />
+      <div className="h-14 w-[min(520px,90%)] animate-pulse rounded-xl bg-white/75" />
+      <div className="h-[92px] animate-pulse rounded-[22px] bg-white/65" />
     </main>
   );
 }

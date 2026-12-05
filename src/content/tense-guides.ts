@@ -2,7 +2,7 @@ import type { TenseId } from "./tenses";
 
 // When each tense is used, the words that call for it, and how it's built — shown in the
 // verb challenge so a right answer comes with knowing when you'd say it.
-// Latin American usage (no vosotros), tú-first, in an everyday Colombian voice.
+// Latin American usage (no vosotros), tú-first, with everyday examples from across Latin America.
 //
 // `frames` are cues that call for the tense: "___" is the answer, {p} the card's subject
 // (yo, tú, ella, usted, nosotros, ustedes…) and {P} the same, capitalized.
@@ -26,7 +26,7 @@ export const TENSE_GUIDES: Record<TenseId, TenseGuide> = {
     signals: ["todos los días", "siempre", "casi nunca", "los lunes", "normalmente"],
     build:
       "Drop -ar / -er / -ir and add the endings: -ar → o, as, a, amos, an · -er → o, es, e, emos, en · -ir → o, es, e, imos, en. Watch for stem changes (pienso, duermo, pido) and irregular yo forms (tengo, hago, salgo).",
-    example: { es: "Todos los días tomo un tinto antes de trabajar.", en: "Every day I have a coffee before work." },
+    example: { es: "Todos los días tomo un cafecito antes de trabajar.", en: "Every day I have a coffee before work." },
     frames: ["Todos los días {p} ___", "Casi siempre {p} ___"],
   },
   per_progressive_present: {
@@ -37,7 +37,7 @@ export const TENSE_GUIDES: Record<TenseId, TenseGuide> = {
     frames: ["En este momento {p} ___", "Ahorita {p} ___"],
   },
   per_ir_a_present: {
-    when: ["Plans and what's about to happen.", "The everyday way to talk about the future in Colombia — more common in speech than the future tense."],
+    when: ["Plans and what's about to happen.", "The everyday way to talk about the future across Latin America — more common in speech than the future tense."],
     signals: ["esta noche", "mañana", "el fin de semana", "la próxima semana"],
     build: "ir in the present (voy, vas, va, vamos, van) + a + the infinitive: voy a hablar, vamos a comer.",
     example: { es: "Este fin de semana vamos a ir a la finca.", en: "This weekend we're going to go to the farm." },
@@ -63,7 +63,7 @@ export const TENSE_GUIDES: Record<TenseId, TenseGuide> = {
     ],
     signals: ["antes", "siempre", "cuando era niño", "todos los veranos", "mientras"],
     build: "-ar → aba, abas, aba, ábamos, aban · -er / -ir → ía, ías, ía, íamos, ían. Only three irregulars: ser (era), ir (iba), ver (veía).",
-    example: { es: "Cuando era niño, iba a Girardot todos los diciembres.", en: "When I was a kid, I used to go to Girardot every December." },
+    example: { es: "Cuando era niño, iba a Mar del Plata todos los veranos.", en: "When I was a kid, I used to go to Mar del Plata every summer." },
     frames: ["Antes, {p} siempre ___", "Mientras {p} ___, sonó el teléfono"],
   },
   per_progressive_imperfect: {
@@ -88,30 +88,30 @@ export const TENSE_GUIDES: Record<TenseId, TenseGuide> = {
     ],
     signals: ["mañana", "el próximo año", "algún día", "pronto"],
     build: "The whole infinitive + é, ás, á, emos, án: hablaré, comerás. Some verbs change the stem: tendr-, har-, dir-, podr-, saldr-, vendr-, sabr-, querr-.",
-    example: { es: "Algún día viviré en Bogotá.", en: "Someday I'll live in Bogotá." },
+    example: { es: "Algún día viviré en Ciudad de México.", en: "Someday I'll live in Mexico City." },
     frames: ["El próximo año {p} ___", "Algún día {p} ___"],
   },
   ind_conditional: {
     when: [
-      "What would happen, or what you would do: Con más plata, viajaría.",
+      "What would happen, or what you would do: Con más dinero, viajaría.",
       "Polite requests: ¿Podría ayudarme?",
       "Guessing about the past: Serían las diez — It was probably ten.",
     ],
     signals: ["con más…", "yo en tu lugar", "si tuviera…", "¿podría…?"],
     build: "The whole infinitive + ía, ías, ía, íamos, ían: hablaría, comerías. Same stem changes as the future: tendr-, har-, dir-, podr-…",
     example: { es: "Yo en tu lugar, hablaría con el jefe.", en: "If I were you, I'd talk to the boss." },
-    frames: ["Con más plata, {p} ___", "Con más tiempo, {p} ___"],
+    frames: ["Con más dinero, {p} ___", "Con más tiempo, {p} ___"],
   },
   ind_present_perfect: {
     when: [
-      "Experience up to now: ¿Has ido a Medellín? — Have you ever been?",
+      "Experience up to now: ¿Has ido a Cusco? — Have you ever been?",
       "With ya / todavía no / nunca: what has or hasn't happened yet.",
-      "Colombians use it less than Spain does: for things finished at a set time (ayer, hoy, esta mañana) they use the preterite.",
+      "Latin Americans use it less than Spain does: for things finished at a set time (ayer, hoy, esta mañana) they use the preterite.",
     ],
     signals: ["ya", "todavía no", "nunca", "alguna vez", "últimamente"],
     build:
       "haber in the present (he, has, ha, hemos, han) + the past participle: -ar → -ado, -er / -ir → -ido. Irregular participles: hecho, dicho, visto, puesto, escrito, vuelto, abierto, roto, muerto.",
-    example: { es: "¿Alguna vez has comido lechona?", en: "Have you ever eaten lechona?" },
+    example: { es: "¿Alguna vez has comido ceviche?", en: "Have you ever eaten ceviche?" },
     frames: ["Esta semana {p} ya ___", "¿Alguna vez {p} ___?"],
   },
   ind_pluperfect: {
@@ -135,7 +135,7 @@ export const TENSE_GUIDES: Record<TenseId, TenseGuide> = {
     when: ["What would have happened, but didn't — often with si + hubiera: Si hubiera sabido, te habría llamado."],
     signals: ["si hubiera…", "con más tiempo", "en tu lugar"],
     build: "haber in the conditional (habría, habrías, habría, habríamos, habrían) + the past participle: habría hablado.",
-    example: { es: "Con más tiempo, habríamos ido al Tolima.", en: "With more time, we would have gone to Tolima." },
+    example: { es: "Con más tiempo, habríamos ido a la Patagonia.", en: "With more time, we would have gone to Patagonia." },
     frames: ["Con más tiempo, {p} ___", "Sin esa ayuda, {p} no ___"],
   },
   sub_present: {
@@ -159,9 +159,9 @@ export const TENSE_GUIDES: Record<TenseId, TenseGuide> = {
   },
   sub_imperfect: {
     when: [
-      "Imagined “if” situations: Si tuviera plata, viajaría.",
+      "Imagined “if” situations: Si tuviera dinero, viajaría.",
       "The present subjunctive's triggers, in the past: Quería que vinieras.",
-      "como si (as if), and polite requests: Quisiera un tinto, por favor.",
+      "como si (as if), and polite requests: Quisiera un café, por favor.",
     ],
     signals: ["si…", "quería que", "como si", "ojalá", "me pidió que"],
     build:

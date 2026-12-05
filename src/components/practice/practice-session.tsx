@@ -196,9 +196,9 @@ export function PracticeSession({ sessionId, kind, stepId, stepTitle, levelId, i
     );
 
   return (
-    <div className="flex min-h-app flex-col bg-[radial-gradient(900px_420px_at_50%_36%,rgb(252_209_22/0.07),transparent_70%),radial-gradient(1000px_520px_at_85%_-10%,rgb(0_56_147/0.45),transparent_70%)]">
+    <div className="flex min-h-app flex-col">
       {/* Phones: one slim bar — end, how far through, how many. */}
-      <header className="sticky top-[calc(env(safe-area-inset-top)+3px)] z-40 flex items-center gap-2 bg-night/70 py-2 pr-4 pl-2 backdrop-blur-xl sm:hidden">
+      <header className="sticky top-[env(safe-area-inset-top)] z-40 flex items-center gap-2 bg-ground/70 py-2 pr-4 pl-2 backdrop-blur-xl sm:hidden">
         <button
           type="button"
           onClick={finish}
@@ -216,7 +216,7 @@ export function PracticeSession({ sessionId, kind, stepId, stepTitle, levelId, i
 
       <header className="hidden flex-wrap items-center justify-between gap-4 px-8 py-5 sm:flex">
         <Wordmark />
-        <div className="flex items-center gap-2.5 rounded-full border border-white/[0.08] bg-white/[0.04] py-1.5 pr-3.5 pl-2 text-[13px] text-fg-soft">
+        <div className="flex items-center gap-2.5 rounded-full border border-ink/[0.08] bg-white/65 py-1.5 pr-3.5 pl-2 text-[13px] text-fg-soft">
           {progress ? (
             <ProgressRing value={progress.total ? progress.solid / progress.total : 0} label={`${progress.solid} of ${progress.total} skills solid`} />
           ) : (
@@ -231,7 +231,7 @@ export function PracticeSession({ sessionId, kind, stepId, stepTitle, levelId, i
         </div>
         <div className="flex items-center gap-3">
           <span className="font-mono text-xs text-fg-muted">{count}</span>
-          <div className="h-1 w-24 overflow-hidden rounded-full bg-white/[0.08]">
+          <div className="h-1 w-24 overflow-hidden rounded-full bg-ink/[0.07]">
             <div className="h-full rounded-full bg-accent transition-[width] duration-500 ease-out-expo" style={{ width: `${done * 100}%` }} />
           </div>
           <Button variant="ghost" className="h-9 px-3 text-[13px] font-medium" onClick={finish} disabled={busy}>
@@ -331,7 +331,7 @@ export function PracticeSession({ sessionId, kind, stepId, stepTitle, levelId, i
                     aria-pressed={speech.listening}
                     className={cn(
                       "flex size-11 flex-none cursor-pointer items-center justify-center rounded-[14px] border transition-[transform,background] duration-200 ease-spring hover:-translate-y-px active:scale-[0.94] sm:size-[52px] sm:rounded-2xl",
-                      speech.listening ? "border-accent bg-accent/15 text-accent-bright animate-glow-pulse" : "border-white/10 bg-white/5 text-fg",
+                      speech.listening ? "border-accent bg-accent/15 text-accent-strong animate-glow-pulse" : "border-ink/10 bg-white/75 text-fg",
                     )}
                   >
                     <svg
@@ -355,7 +355,7 @@ export function PracticeSession({ sessionId, kind, stepId, stepTitle, levelId, i
                     type="submit"
                     aria-label="Check answer"
                     disabled={!answer.trim() || phase.name === "grading"}
-                    className="glow-accent inline-flex size-11 flex-none cursor-pointer items-center justify-center gap-2.5 rounded-[14px] bg-accent text-base font-semibold text-night transition-[transform,filter,opacity] duration-200 ease-spring hover:-translate-y-px hover:brightness-110 active:scale-[0.94] disabled:cursor-default disabled:opacity-40 disabled:shadow-none disabled:hover:translate-y-0 sm:h-[52px] sm:w-auto sm:rounded-2xl sm:px-6 sm:disabled:opacity-60"
+                    className="glow-accent inline-flex size-11 flex-none cursor-pointer items-center justify-center gap-2.5 rounded-[14px] bg-accent text-base font-semibold text-white transition-[transform,filter,opacity] duration-200 ease-spring hover:-translate-y-px hover:brightness-110 active:scale-[0.94] disabled:cursor-default disabled:opacity-40 disabled:shadow-none disabled:hover:translate-y-0 sm:h-[52px] sm:w-auto sm:rounded-2xl sm:px-6 sm:disabled:opacity-60"
                   >
                     {phase.name === "grading" ? (
                       <>
@@ -378,7 +378,7 @@ export function PracticeSession({ sessionId, kind, stepId, stepTitle, levelId, i
                           <path d="M12 19V5M5 12l7-7 7 7" />
                         </svg>
                         <span className="hidden sm:inline">Check</span>
-                        <kbd className="hidden rounded-md bg-night/15 px-1.5 py-0.5 font-mono text-xs sm:inline">↵</kbd>
+                        <kbd className="hidden rounded-md bg-white/20 px-1.5 py-0.5 font-mono text-xs sm:inline">↵</kbd>
                       </>
                     )}
                   </button>
@@ -428,7 +428,7 @@ function Prompt({ item }: { item: PracticeItem }) {
             <span lang="es">{item.person}</span>
           </Pill>
         </div>
-        <h1 className="m-0 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[40px] leading-none font-semibold tracking-[-0.04em] sm:gap-x-4 sm:text-[64px]">
+        <h1 className="m-0 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[40px] leading-none font-extrabold tracking-[-0.045em] sm:gap-x-4 sm:text-[64px]">
           <span lang="es">{item.infinitive}</span>
           <span className="text-base font-normal tracking-normal text-fg-muted sm:text-xl">{item.verbEnglish}</span>
         </h1>
@@ -439,7 +439,7 @@ function Prompt({ item }: { item: PracticeItem }) {
   return (
     <div className="flex animate-rise flex-col items-start gap-3 sm:gap-4">
       <Pill>Say it in Spanish</Pill>
-      <h1 className="m-0 text-[26px] leading-[1.15] font-semibold tracking-[-0.03em] sm:text-[52px] sm:leading-[1.1] sm:tracking-[-0.035em]">{item.prompt}</h1>
+      <h1 className="m-0 text-[26px] leading-[1.15] font-extrabold tracking-[-0.035em] sm:text-[52px] sm:leading-[1.1] sm:tracking-[-0.035em]">{item.prompt}</h1>
       {hints.length > 0 && (
         <p className="m-0 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[13px] text-fg-muted">
           {hints.map(([en, es]) => (
@@ -548,17 +548,20 @@ function FeedbackDetails({
         <Dock style={{ animationDelay: `${base + 150}ms` }}>
           {nextStep && (
             <Button variant="primary" size="lg" autoFocus onClick={nextStep.onStart} className="w-full sm:order-last sm:w-auto">
-              {nextStep.checkpoint ? "Take the checkpoint" : "Start:"}{" "}
-              {!nextStep.checkpoint && (
-                <span lang="es" className="min-w-0 truncate">
-                  {nextStep.title}
-                </span>
-              )}{" "}
+              <span className="min-w-0 truncate">
+                {nextStep.checkpoint ? (
+                  "Take the checkpoint"
+                ) : (
+                  <>
+                    Start: <span lang="es">{nextStep.title}</span>
+                  </>
+                )}
+              </span>
               <span aria-hidden="true">→</span>
             </Button>
           )}
           <Button
-            variant={nextStep ? "secondary" : "light"}
+            variant={nextStep ? "secondary" : "ink"}
             size="lg"
             autoFocus={!nextStep}
             onClick={onNext}
@@ -610,7 +613,7 @@ function StepComplete({ done }: { done: NonNullable<Feedback["stepCompleted"]> }
 function EmptySession() {
   return (
     <div className="glass-subtle flex flex-col items-start gap-4 rounded-[22px] p-6 sm:p-8">
-      <h1 className="m-0 text-2xl font-semibold tracking-[-0.03em]">Nothing to practice here right now</h1>
+      <h1 className="m-0 text-2xl font-extrabold tracking-[-0.035em]">Nothing to practice here right now</h1>
       <p className="m-0 text-fg-muted">There aren&apos;t any questions ready for this step yet.</p>
       <Link href="/journey" className="text-accent">
         Back to journey

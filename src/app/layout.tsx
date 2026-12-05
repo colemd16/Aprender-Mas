@@ -1,9 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { Suspense } from "react";
+import { Backdrop } from "@/components/ui/backdrop";
+import { TabBar } from "@/components/ui/tab-bar";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const jakarta = Plus_Jakarta_Sans({
+  variable: "--font-jakarta",
   subsets: ["latin"],
 });
 
@@ -19,13 +22,13 @@ const SPLASH_SCREENS = [
 ] as const;
 
 export const metadata: Metadata = {
-  title: "Aprender Más",
-  description: "Spanish grammar for real fluency.",
+  title: "Morph",
+  description: "Grammar for real fluency in a new language.",
   // Opened from the home screen: full screen, content running under the status bar.
   appleWebApp: {
     capable: true,
-    title: "Aprender",
-    statusBarStyle: "black-translucent",
+    title: "Morph",
+    statusBarStyle: "default",
     startupImage: SPLASH_SCREENS.map(([w, h, dpr]) => ({
       url: `/splash/${w * dpr}x${h * dpr}.png`,
       media: `(device-width: ${w}px) and (device-height: ${h}px) and (-webkit-device-pixel-ratio: ${dpr}) and (orientation: portrait)`,
@@ -34,19 +37,22 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#070e26",
+  themeColor: "#f2f3f6",
   viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    <html lang="en" className={`${jakarta.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
+        <Backdrop />
         {/* Behind the status bar when installed, so pages scroll under it cleanly. */}
-        <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[env(safe-area-inset-top)] bg-night" />
-        {/* The flag as a thin stripe across the top of every page. */}
-        <div aria-hidden="true" className="flag-stripe pointer-events-none fixed inset-x-0 top-[env(safe-area-inset-top)] z-50 h-[3px]" />
+        <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[env(safe-area-inset-top)] bg-ground/80 backdrop-blur-xl" />
         {children}
+        {/* Reads the URL, so it streams in after the page shell. */}
+        <Suspense fallback={null}>
+          <TabBar />
+        </Suspense>
       </body>
     </html>
   );

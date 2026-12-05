@@ -2,7 +2,6 @@
 
 import { ERROR_TYPES } from "@/content/error-types";
 import { PERSONS } from "@/content/persons";
-import { getAccentMode } from "@/data/practice";
 import { getSentenceTarget, gradeVerbAnswer, planVerbChallenge, VERB_SETS, type ChallengeOptions, type VerbCard, type VerbCardRef } from "@/data/verbs";
 import { diffAnswer, type DiffOp } from "@/domain/grading/diff";
 import type { Verdict } from "@/domain/grading/types";
@@ -17,6 +16,7 @@ const ERROR_NAMES = new Map(ERROR_TYPES.map((e) => [e.id, e.name]));
 function cleanOptions(o: ChallengeOptions): ChallengeOptions {
   return {
     verb: typeof o.verb === "string" ? o.verb.slice(0, 60) : undefined,
+    verbs: Array.isArray(o.verbs) ? o.verbs.filter((v) => typeof v === "string").slice(0, 400).map((v) => v.slice(0, 60)) : undefined,
     tense: typeof o.tense === "string" ? o.tense.slice(0, 60) : undefined,
     set: VERB_SETS.includes(o.set as never) ? o.set : undefined,
     tenses: Array.isArray(o.tenses) ? o.tenses.filter((t) => typeof t === "string").slice(0, 30) : undefined,
@@ -49,7 +49,7 @@ export type VerbFeedback =
 export async function checkVerbAnswer(card: VerbCardRef, answer: string): Promise<VerbFeedback> {
   const user = await getCurrentUser();
   if (!PERSONS.includes(card.person) || !answer.trim()) return { ok: false, message: "Type the form first." };
-  const graded = await gradeVerbAnswer(user.id, cleanCard(card), answer.slice(0, 100), await getAccentMode(user.id));
+  const graded = await gradeVerbAnswer(user.id, cleanCard(card), answer.slice(0, 100));
   if (!graded) return { ok: false, message: "That card isn't available any more." };
   const { result } = graded;
   const error = result.errors[0];

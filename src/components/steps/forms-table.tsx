@@ -28,7 +28,7 @@ export function FormsTable({ table, delay = 0 }: { table: FormTable; delay?: num
           </thead>
           <tbody>
             {table.rows.map((row, r) => (
-              <tr key={row.label} className="border-t border-white/[0.06]">
+              <tr key={row.label} className="border-t border-ink/[0.08]">
                 <th scope="row" lang="es" className="py-2.5 pr-2 text-left align-top text-sm font-normal text-fg-muted">
                   <div className="animate-cell-in" style={{ animationDelay: `${delay + 250 + r * 80}ms` }}>
                     {row.label}

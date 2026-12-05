@@ -24,7 +24,7 @@ const components: Components = {
     </div>
   ),
   th: ({ children }) => <th className="px-4 py-2.5 text-left font-mono text-xs font-normal text-fg-muted">{children}</th>,
-  td: ({ children }) => <td className="border-t border-white/[0.06] px-4 py-2.5 text-fg-soft">{children}</td>,
+  td: ({ children }) => <td className="border-t border-ink/[0.08] px-4 py-2.5 text-fg-soft">{children}</td>,
 };
 
 export function Markdown({ children }: { children: string }) {

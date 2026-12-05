@@ -9,27 +9,31 @@ import satori from "satori";
 
 const fonts = [{ name: "Geist", data: fs.readFileSync("node_modules/geist/dist/fonts/geist-sans/Geist-Black.ttf"), weight: 900 }];
 const h = (type, style, ...children) => ({ type, props: { style: { display: "flex", ...style }, children: children.length === 1 ? children[0] : children } });
-const YELLOW = "#FCD116", BLUE = "#003893", RED = "#CE1126";
-const glow = (x, y, size, color, opacity) => h("div", { position: "absolute", left: x - size / 2, top: y - size / 2, width: size, height: size, borderRadius: size,
-  backgroundImage: `radial-gradient(circle, ${color} 0%, rgba(0,0,0,0) 70%)`, opacity });
+// Soft light: fades to the same color at zero alpha (fading to transparent black would
+// leave a dark ring).
+const glow = (x, y, size, [r, g, b], opacity) => h("div", { position: "absolute", left: x - size / 2, top: y - size / 2, width: size, height: size, borderRadius: size,
+  backgroundImage: `radial-gradient(circle closest-side, rgba(${r},${g},${b},1) 0%, rgba(${r},${g},${b},0.45) 45%, rgba(${r},${g},${b},0) 100%)`, opacity });
 
-// "á": a big white a whose accent is a glowing flag-yellow stroke, on Colombian navy,
-// with the flag as a stripe underneath. Full-bleed: iOS rounds the corners itself.
-function icon({ padding = 0, bare = false } = {}) {
+// The mark: a lowercase m in one rounded stroke, its last leg dripping into a tangerine
+// drop — white turning into the other color, a shape mid-change. Kept in step with
+// <Mark> in src/components/ui/wordmark.tsx (same paths, same 1024 box).
+const GLYPH = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024"><g transform="translate(0 -40)">
+<path d="M290 730 V470 a111 111 0 0 1 222 0 V730 M512 470 a111 111 0 0 1 222 0 V610" fill="none" stroke="#fff" stroke-width="118" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M734 706 C756 742 794 770 794 806 a60 60 0 0 1 -120 0 C674 770 712 742 734 706 Z" fill="#ff8a5c"/></g></svg>`;
+const glyphSrc = `data:image/svg+xml;base64,${Buffer.from(GLYPH).toString("base64")}`;
+
+// Cristal: the mark in white over ultramarine, with soft periwinkle and tangerine light
+// behind it. Full-bleed: iOS rounds the corners itself. `rounded` gives the icon its own
+// corners, for the launch screens.
+function icon({ padding = 0, rounded = false } = {}) {
   const s = 1 - padding * 2; // scale content in for maskable icons (Android crops to a circle)
-  const X = (v) => 512 + (v - 512) * s;
-  return h("div", { width: 1024, height: 1024, position: "relative", overflow: "hidden", alignItems: "center", justifyContent: "center",
-      ...(bare ? {} : { backgroundImage: "radial-gradient(circle at 50% 34%, #163a8f 0%, #0b1d52 34%, #050b22 80%)" }) },
-    glow(X(512), X(560), 900 * s, "#1b4bb8", 0.35),
-    glow(X(590), X(238), 480 * s, YELLOW, 0.55),
-    glow(X(590), X(238), 230 * s, "#fff3a8", 0.55),
-    h("div", { position: "absolute", left: X(590) - 42 * s, top: X(238) - 106 * s, width: 84 * s, height: 212 * s, borderRadius: 42 * s,
-      backgroundImage: `linear-gradient(180deg, #fff7c7 0%, ${YELLOW} 38%, #f2b400 100%)`, transform: "rotate(36deg)" }),
-    h("div", { position: "absolute", left: 0, right: 0, top: X(150), justifyContent: "center",
-        fontFamily: "Geist", fontWeight: 900, fontSize: 760 * s, lineHeight: 1, letterSpacing: -22,
-        backgroundImage: "linear-gradient(180deg, #ffffff 0%, #eef2ff 55%, #c3cff2 100%)", backgroundClip: "text", color: "transparent" }, "a"),
-    h("div", { position: "absolute", top: X(866), left: X(352), width: 320 * s, height: 24 * s, borderRadius: 13 * s, overflow: "hidden" },
-      h("div", { width: "50%", height: "100%", backgroundColor: YELLOW }), h("div", { width: "25%", height: "100%", backgroundColor: BLUE }), h("div", { width: "25%", height: "100%", backgroundColor: RED })),
+  return h("div", { width: 1024, height: 1024, position: "relative", overflow: "hidden",
+      backgroundImage: "linear-gradient(150deg, #5b6bff 0%, #3346ff 48%, #2230d4 100%)",
+      ...(rounded ? { borderRadius: 230 } : {}) },
+    glow(230, 180, 900, [180, 189, 255], 0.55),
+    glow(880, 900, 900, [255, 107, 61], 0.6),
+    glow(930, 260, 600, [143, 227, 200], 0.3),
+    { type: "img", props: { src: glyphSrc, width: 1024 * s, height: 1024 * s, style: { position: "absolute", left: 512 - 512 * s, top: 512 - 512 * s } } },
   );
 }
 
@@ -38,17 +42,17 @@ async function render(size, opts) {
   return new Resvg(svg, { fitTo: { mode: "width", value: size } }).render().asPng();
 }
 
-// iPhone launch screens: the icon's "á" centered on the app's navy, one per screen size,
-// so opening from the home screen never flashes white. [css width, css height, pixel ratio]
+// iPhone launch screens: the icon, rounded, centered on the app's light ground — one per
+// screen size, so opening from the home screen goes straight into the app's colors. [css width, css height, pixel ratio]
 // Keep in step with SPLASH_SCREENS in src/app/layout.tsx, which links them.
 const SPLASH_SCREENS = [
   [440, 956, 3], [402, 874, 3], [430, 932, 3], [393, 852, 3], [428, 926, 3], [390, 844, 3], [375, 812, 3], [414, 896, 2],
 ];
 async function renderSplash(w, h) {
-  const k = (0.5 * w) / 1024;
+  const k = (0.3 * w) / 1024;
   const el = { type: "div", props: { style: { display: "flex", width: w, height: h, alignItems: "center", justifyContent: "center",
-    backgroundImage: "radial-gradient(circle at 50% 42%, #12307a 0%, #0a1a47 30%, #070e26 70%)" },
-    children: { type: "div", props: { style: { display: "flex", width: 1024, height: 1024, flexShrink: 0, transform: `scale(${k})` }, children: icon({ bare: true }) } } } };
+    backgroundColor: "#f2f3f6", backgroundImage: "radial-gradient(circle at 85% 8%, rgba(154,165,255,0.45) 0%, rgba(242,243,246,0) 45%), radial-gradient(circle at 10% 95%, rgba(143,227,200,0.45) 0%, rgba(242,243,246,0) 45%)" },
+    children: { type: "div", props: { style: { display: "flex", width: 1024, height: 1024, flexShrink: 0, transform: `scale(${k})` }, children: icon({ rounded: true }) } } } };
   const svg = await satori(el, { width: w, height: h, fonts });
   return new Resvg(svg, { fitTo: { mode: "width", value: w } }).render().asPng();
 }

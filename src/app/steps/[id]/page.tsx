@@ -18,7 +18,7 @@ import { startPractice } from "@/app/practice/actions";
 
 export default function StepPage({ params }: PageProps<"/steps/[id]">) {
   return (
-    <div className="flex min-h-app flex-col bg-[radial-gradient(900px_420px_at_70%_30%,rgb(252_209_22/0.06),transparent_70%),radial-gradient(900px_520px_at_10%_0%,rgb(0_56_147/0.4),transparent_70%)]">
+    <div className="flex min-h-app flex-col">
       <TopBar>
         <BackLink href="/journey">
           <span className="sm:hidden">Journey</span>
@@ -56,7 +56,7 @@ async function StepIntro({ params }: { params: PageProps<"/steps/[id]">["params"
     <main className="mx-auto flex w-full max-w-[1120px] flex-1 flex-wrap items-start gap-x-16 gap-y-8 px-4 pt-5 pb-32 sm:gap-y-10 sm:px-8 sm:pt-8 sm:pb-14">
       <div className="flex min-w-0 flex-[1_1_380px] flex-col gap-5 sm:gap-6">
         <span className="animate-rise font-mono text-xs tracking-[0.06em] text-fg-muted">{eyebrow}</span>
-        <h1 lang="es" className="m-0 animate-rise text-[34px] leading-[1.04] font-semibold tracking-[-0.04em] [animation-delay:50ms] sm:text-[56px]">
+        <h1 lang="es" className="m-0 animate-rise text-[34px] leading-[1.04] font-extrabold tracking-[-0.045em] [animation-delay:50ms] sm:text-[56px]">
           {step.title}
         </h1>
 
@@ -128,11 +128,11 @@ function StepSkeleton() {
   return (
     <main aria-busy="true" aria-label="Loading step" className="mx-auto flex w-full max-w-[1120px] flex-wrap gap-x-16 gap-y-8 px-4 pt-5 sm:px-8 sm:pt-8">
       <div className="flex flex-[1_1_380px] flex-col gap-5">
-        <div className="h-3 w-40 animate-pulse rounded bg-white/[0.05]" />
-        <div className="h-14 w-[min(420px,90%)] animate-pulse rounded-xl bg-white/[0.05]" />
-        <div className="h-24 animate-pulse rounded-xl bg-white/[0.03]" />
+        <div className="h-3 w-40 animate-pulse rounded bg-white/75" />
+        <div className="h-14 w-[min(420px,90%)] animate-pulse rounded-xl bg-white/75" />
+        <div className="h-24 animate-pulse rounded-xl bg-white/55" />
       </div>
-      <div className="h-[340px] flex-[1_1_440px] animate-pulse rounded-[22px] bg-white/[0.04]" />
+      <div className="h-[340px] flex-[1_1_440px] animate-pulse rounded-[22px] bg-white/65" />
     </main>
   );
 }

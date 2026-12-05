@@ -1,6 +1,8 @@
-# Aprender Más
+# Morph
 
-A personal web app for becoming fluent in Spanish — grammar only, never vocabulary, and every answer typed or spoken (no multiple choice, no fill-in-the-blank). Latin American Spanish, tú-first, no vosotros.
+A web app for becoming fluent in a new language. The first course is Spanish for English speakers; English for Spanish speakers is next. Learners pick the language they speak, then the one they're learning (Settings adds more).
+
+The Spanish course is grammar only, never vocabulary, and every answer is typed or spoken (no multiple choice, no fill-in-the-blank). Latin American Spanish, tú-first, no vosotros.
 
 - **Journey** — 9 levels, 58 steps, from *ser y estar* to *si hubiera sabido, habría estado allí*.
 - **Practice** — single-form drills checked against the verb data, and full sentences graded by Claude Haiku. Corrections morph from your answer into the right one.

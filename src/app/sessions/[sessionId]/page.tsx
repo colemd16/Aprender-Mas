@@ -13,20 +13,26 @@ import { getSessionReview } from "@/data/history";
 import { getNextStep, getStepProgress } from "@/data/practice";
 import { getCurrentUser } from "@/lib/auth";
 
-export const metadata: Metadata = { title: "Session review · Aprender Más" };
+export const metadata: Metadata = { title: "Session review · Morph" };
 
-export default function SessionReviewPage({ params }: PageProps<"/sessions/[sessionId]">) {
+export default function SessionReviewPage({ params, searchParams }: PageProps<"/sessions/[sessionId]">) {
   return (
-    <div className="spotlight flex min-h-app flex-col">
+    <div className="flex min-h-app flex-col">
       <Suspense fallback={<ReviewSkeleton />}>
-        <Review params={params} />
+        <Review params={params} searchParams={searchParams} />
       </Suspense>
     </div>
   );
 }
 
-async function Review({ params }: { params: PageProps<"/sessions/[sessionId]">["params"] }) {
-  const { sessionId } = await params;
+async function Review({
+  params,
+  searchParams,
+}: {
+  params: PageProps<"/sessions/[sessionId]">["params"];
+  searchParams: PageProps<"/sessions/[sessionId]">["searchParams"];
+}) {
+  const [{ sessionId }, { from }] = await Promise.all([params, searchParams]);
   const user = await getCurrentUser();
   const review = await getSessionReview(user.id, sessionId);
   if (!review) notFound();
@@ -41,18 +47,26 @@ async function Review({ params }: { params: PageProps<"/sessions/[sessionId]">["
 
   return (
     <>
-      <ReviewBar back={review.stepId ? { href: `/steps/${review.stepId}`, label: "Step" } : undefined} />
+      <ReviewBar
+        back={
+          from === "review"
+            ? { href: "/review", label: "Review" }
+            : review.stepId
+              ? { href: `/steps/${review.stepId}`, label: "Step" }
+              : { href: "/journey", label: "Journey" }
+        }
+      />
       <main className="mx-auto flex w-full max-w-[760px] flex-col gap-6 px-4 pt-5 pb-14 sm:gap-8 sm:px-8 sm:pt-8">
         <div className="flex animate-rise flex-wrap items-center gap-5 sm:gap-6">
           <div className="relative size-[104px] flex-none">
             <ProgressRing value={share} size={104} stroke={9} color={share >= 0.85 ? "var(--color-ok)" : "var(--color-accent)"} />
-            <span className="absolute inset-0 flex items-center justify-center text-[26px] font-semibold tracking-[-0.03em]">{Math.round(share * 100)}%</span>
+            <span className="absolute inset-0 flex items-center justify-center text-[26px] font-extrabold tracking-[-0.035em]">{Math.round(share * 100)}%</span>
           </div>
           <div className="flex min-w-0 flex-col gap-2">
             <span className="font-mono text-xs tracking-[0.06em] text-fg-muted uppercase">
               Level {review.levelId} · <SessionDate iso={review.startedAt.toISOString()} />
             </span>
-            <h1 lang="es" className="m-0 text-[30px] leading-[1.05] font-semibold tracking-[-0.04em] sm:text-[44px]">
+            <h1 lang="es" className="m-0 text-[30px] leading-[1.05] font-extrabold tracking-[-0.045em] sm:text-[44px]">
               {title}
             </h1>
             <p className="m-0 text-fg-muted">
@@ -79,11 +93,13 @@ async function Review({ params }: { params: PageProps<"/sessions/[sessionId]">["
   );
 }
 
-// Back goes to the step the session was in (or the journey, for a checkpoint).
-function ReviewBar({ back = { href: "/journey", label: "Journey" } }: { back?: { href: string; label: string } }) {
+// Back goes where the session was opened from: the Review tab, or else (within the journey)
+// the step the session was in — the journey itself, for a checkpoint. While loading, where
+// that is isn't known yet, so there's no Back.
+function ReviewBar({ back }: { back?: { href: string; label: string } }) {
   return (
     <TopBar>
-      <BackLink href={back.href}>{back.label}</BackLink>
+      {back ? <BackLink href={back.href}>{back.label}</BackLink> : <span aria-hidden="true" className="h-10" />}
       <Wordmark />
     </TopBar>
   );
@@ -94,9 +110,9 @@ function ReviewSkeleton() {
     <>
       <ReviewBar />
       <main aria-busy="true" aria-label="Loading session" className="mx-auto flex w-full max-w-[760px] flex-col gap-6 px-4 pt-5 sm:px-8 sm:pt-8">
-        <div className="h-[104px] animate-pulse rounded-[22px] bg-white/[0.04]" />
+        <div className="h-[104px] animate-pulse rounded-[22px] bg-white/65" />
         {[0, 1, 2].map((i) => (
-          <div key={i} className="h-[180px] animate-pulse rounded-[22px] bg-white/[0.03]" />
+          <div key={i} className="h-[180px] animate-pulse rounded-[22px] bg-white/55" />
         ))}
       </main>
     </>
