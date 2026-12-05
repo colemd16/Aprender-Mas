@@ -109,7 +109,11 @@ export type CourseContent = {
     grading: string; // system prompt for grading a sentence (the error catalog is appended)
     tutor: string; // system prompt for follow-up questions about feedback
     generation: string; // system prompt for writing practice sentences
+    sentenceCheck: string; // the Verbs tab: checking a sentence the learner wrote with a form
+    example: string; // the Verbs tab: writing an example sentence with a form
   };
+  // Everyday scenes an example sentence is set in, picked at random.
+  exampleTopics: string[];
   feedback: FeedbackCopy;
   // True when an answer is written in the learner's own language rather than the one
   // being practiced, so it can be marked without asking the model.
@@ -129,3 +133,40 @@ export type CourseContent = {
 
 // The learner-facing name of a tense.
 export const tenseName = (t: Pick<TenseDef, "nameEn" | "nameEs">, reader: LanguageCode) => (reader === "es" ? t.nameEs : t.nameEn);
+
+// ─── The Verbs tab ───────────────────────────────────────────────────────────
+
+// When a tense is used, the words that call for it, how it's built and an example, shown
+// in the verb challenge. `when` and `build` are in the learner's language; `signals`,
+// `example.target` and `frames` in the one practiced. `frames` are cues that call for the
+// tense: "___" is the answer, {p} the card's subject and {P} the same, capitalized. They
+// must read naturally with any verb, so they only set the scene.
+export type TenseGuide = {
+  when: string[];
+  signals: string[];
+  build: string;
+  example: { target: string; native: string };
+  frames: string[];
+};
+
+// What a course's Verbs tab drills. Client-safe (no prompts): the Verbs screens read it.
+export type VerbDrill = {
+  courseId: CourseId;
+  from: LanguageCode;
+  to: LanguageCode;
+  tenses: readonly TenseDef[];
+  // The journey's levels, to say where a tense is taught.
+  levels: LevelDef[];
+  // The tense a whole set of verbs is practiced in when none is picked.
+  defaultTense: string;
+  // Tenses grouped the way they're learned, titled in the learner's language.
+  groups: { title: string; tenses: string[] }[];
+  guides: Partial<Record<string, TenseGuide>>;
+  // The verb search's placeholder: a verb and its meaning ("tener, to have…").
+  searchExample: string;
+};
+
+// A cue sentence with the card's subject filled in: "Si tú ___, todo sería distinto".
+export function fillFrame(frame: string, subject: string) {
+  return frame.replaceAll("{p}", subject).replaceAll("{P}", subject.charAt(0).toUpperCase() + subject.slice(1));
+}

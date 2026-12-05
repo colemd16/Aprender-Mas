@@ -4,6 +4,8 @@ import { buildCurriculum } from "@/domain/curriculum/skills";
 import { gradeForm, type FormExercise } from "@/domain/grading/form-grader";
 import { looksEnglish, looksSpanish } from "@/domain/grading/accents";
 import { EN_FOR_ES } from ".";
+import { SUBJECTS, spanishMeaning } from "./meaning";
+import { EN_VERB_DRILL } from "./verb-drill";
 import { buildEnglishForms, englishForm } from "./verbs";
 
 const FORMS = buildEnglishForms();
@@ -96,4 +98,32 @@ test("contractions are spelled out for matching", () => {
   assert.equal(spell("I'm sure she's been there, but they don't know."), "I am sure she has been there, but they do not know.");
   assert.equal(spell("It’s late and we can't stay. I'd like tea."), "It is late and we can not stay. I would like tea.");
   assert.equal(spell("He won't come. You're right. We've seen it. She'll call."), "He will not come. You are right. We have seen it. She will call.");
+});
+
+test("a card's headline is the form said in Spanish", () => {
+  const forms: Record<string, string> = {
+    "ir|ind_preterite|3s": "fue",
+    "ir|ind_present_perfect|2s": "has ido",
+    "irse|ind_preterite|3p": "se fueron",
+    "estar|ind_present_perfect|3s": "ha estado",
+    "gustar|ind_preterite|3s": "gustó",
+  };
+  const lookup = { form: (i: string, t: string, p: string) => forms[`${i}|${t}|${p}`] ?? null, gerund: (i: string) => (i === "esperar" ? "esperando" : null) };
+  const [, usted] = SUBJECTS["2s"];
+  assert.equal(spanishMeaning({ es: "ir" }, "en_past_simple", SUBJECTS["3s"][1], lookup), "Ella fue");
+  assert.equal(spanishMeaning({ es: "ir" }, "en_present_perfect", SUBJECTS["2s"][0], lookup), "Tú has ido");
+  assert.equal(spanishMeaning({ es: "irse" }, "en_past_simple", SUBJECTS["3p"][1], lookup), "Ellas se fueron");
+  assert.equal(spanishMeaning({ es: "esperar" }, "en_present_perfect_continuous", usted, lookup), "Usted ha estado esperando");
+  assert.equal(spanishMeaning({ es: "gustar", esLike: true }, "en_past_simple", SUBJECTS["1p"][0], lookup), "A nosotros nos gustó");
+  assert.equal(spanishMeaning({ es: "cantar" }, "en_past_simple", SUBJECTS["1s"][0], lookup), null);
+  // "you" is tú, usted or ustedes, but always the English "you" form.
+  assert.ok(SUBJECTS["2s"].every((s) => s.label === "you"));
+});
+
+test("every English tense has a guide with cue frames", () => {
+  for (const t of EN_VERB_DRILL.tenses) {
+    const guide = EN_VERB_DRILL.guides[t.id];
+    assert.ok(guide && guide.frames.length && guide.frames.every((f) => f.includes("___")), t.id);
+  }
+  assert.deepEqual(EN_VERB_DRILL.groups.flatMap((g) => g.tenses).sort(), EN_VERB_DRILL.tenses.map((t) => t.id).sort());
 });

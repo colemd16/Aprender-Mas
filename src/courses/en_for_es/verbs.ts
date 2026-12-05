@@ -15,6 +15,10 @@ export type EnglishVerb = {
   pastAlternates?: string[];
   // Doubles its last consonant before -ed / -ing: stop → stopped, run → running.
   doubles?: boolean;
+  // The Spanish verb a card's headline is conjugated from, when it isn't the gloss's first
+  // one ("she became" → "Ella se puso"); `esLike`: said like gustar ("A ella le gustó").
+  es?: string;
+  esLike?: boolean;
 };
 
 export const VERBS: EnglishVerb[] = [
@@ -37,7 +41,7 @@ export const VERBS: EnglishVerb[] = [
   { base: "live", gloss: "vivir" },
   { base: "study", gloss: "estudiar" },
   { base: "play", gloss: "jugar, tocar" },
-  { base: "like", gloss: "gustar" },
+  { base: "like", gloss: "gustar", esLike: true },
   { base: "need", gloss: "necesitar" },
   { base: "eat", gloss: "comer", past: "ate", participle: "eaten" },
   { base: "drink", gloss: "beber, tomar", past: "drank", participle: "drunk" },
@@ -83,7 +87,7 @@ export const VERBS: EnglishVerb[] = [
   { base: "sit", gloss: "sentarse", past: "sat", participle: "sat", doubles: true },
   { base: "put", gloss: "poner", past: "put", participle: "put", doubles: true },
   { base: "keep", gloss: "guardar, seguir", past: "kept", participle: "kept" },
-  { base: "become", gloss: "volverse, convertirse en", past: "became", participle: "become" },
+  { base: "become", gloss: "volverse, convertirse en", past: "became", participle: "become", es: "ponerse" },
   { base: "fall", gloss: "caer, caerse", past: "fell", participle: "fallen" },
   { base: "break", gloss: "romper", past: "broke", participle: "broken" },
   { base: "choose", gloss: "elegir", past: "chose", participle: "chosen" },

@@ -10,12 +10,10 @@ import { cn } from "@/components/ui/cn";
 import { Dot } from "@/components/ui/pill";
 import { Sheet } from "@/components/ui/sheet";
 import { Spinner } from "@/components/ui/spinner";
+import { useT } from "@/i18n/client";
+import { useTargetLanguage, useTargetVoice } from "@/i18n/target-context";
 
-const VERDICTS = {
-  natural: { label: "Makes sense ✓", className: "bg-ok/12 text-ok" },
-  almost: { label: "Almost", className: "bg-note/12 text-note" },
-  off: { label: "Doesn't quite work", className: "bg-bad/12 text-bad" },
-} as const;
+const VERDICT_TONE = { natural: "bg-ok/12 text-ok", almost: "bg-note/12 text-note", off: "bg-bad/12 text-bad" } as const;
 
 type Checked = Extract<SentenceFeedback, { ok: true }>;
 
@@ -26,7 +24,10 @@ export function SentenceSheet({ card, form, open, onClose }: { card: VerbCard; f
   const [checked, setChecked] = useState<Checked | null>(null);
   const [missing, setMissing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [examples, setExamples] = useState<{ spanish: string; english: string }[]>([]);
+  const [examples, setExamples] = useState<{ sentence: string; translation: string }[]>([]);
+  const t = useT().verbs;
+  const lang = useTargetLanguage();
+  const voice = useTargetVoice();
   const [checking, startChecking] = useTransition();
   const [fetchingExample, startExample] = useTransition();
   const fieldRef = useRef<HTMLTextAreaElement>(null);
@@ -53,7 +54,7 @@ export function SentenceSheet({ card, form, open, onClose }: { card: VerbCard; f
     setMissing(false);
     startChecking(async () => {
       const res = await checkVerbSentence(ref, text, anyway).catch(() => null);
-      if (!res) return setError("Couldn't check that right now — try again.");
+      if (!res) return setError(t.errors.checkRetry);
       if (res.ok) return setChecked(res);
       if (res.missing) return setMissing(true);
       setError(res.message);
@@ -66,10 +67,10 @@ export function SentenceSheet({ card, form, open, onClose }: { card: VerbCard; f
     startExample(async () => {
       const res = await verbExample(
         ref,
-        examples.map((e) => e.spanish),
+        examples.map((e) => e.sentence),
       ).catch(() => null);
-      if (res?.ok) setExamples((list) => [...list, { spanish: res.spanish, english: res.english }]);
-      else setError(res?.message ?? "Couldn't get an example right now — try again.");
+      if (res?.ok) setExamples((list) => [...list, { sentence: res.sentence, translation: res.translation }]);
+      else setError(res?.message ?? t.errors.exampleRetry);
     });
   }
 
@@ -77,13 +78,20 @@ export function SentenceSheet({ card, form, open, onClose }: { card: VerbCard; f
   const changed = checked && checked.diff.some((d) => d.op !== "same");
 
   return (
-    <Sheet open={open} onClose={onClose} title="Use it in a sentence">
+    <Sheet open={open} onClose={onClose} title={t.sentenceTitle}>
       <div className="flex flex-col gap-1 rounded-[18px] border border-accent/30 bg-accent/[0.06] px-4 py-3">
-        <span lang="es" className="text-[26px] leading-tight font-semibold tracking-[-0.02em] text-accent-strong">
+        <span lang={lang} className="text-[26px] leading-tight font-semibold tracking-[-0.02em] text-accent-strong">
           {form}
         </span>
         <span className="text-[13px] text-fg-muted">
-          <span lang="es">{card.infinitive}</span> · {card.tenseName} · <span lang="es">{card.personLabel}</span> · “{card.meaning}”
+          <span lang={lang}>{card.infinitive}</span> · {card.tenseName}
+          {card.personLabel && (
+            <>
+              {" · "}
+              <span lang={lang}>{card.personLabel}</span>
+            </>
+          )}{" "}
+          · “{card.meaning}”
         </span>
       </div>
 
@@ -95,13 +103,13 @@ export function SentenceSheet({ card, form, open, onClose }: { card: VerbCard; f
         }}
       >
         <label htmlFor="sentence" className="sr-only">
-          Your sentence with {form}
+          {t.sentenceWith(form)}
         </label>
         <textarea
           id="sentence"
           ref={fieldRef}
           rows={3}
-          lang="es"
+          lang={lang}
           autoFocus
           value={text}
           maxLength={300}
@@ -117,28 +125,28 @@ export function SentenceSheet({ card, form, open, onClose }: { card: VerbCard; f
           }}
           enterKeyHint="send"
           autoCapitalize="sentences"
-          placeholder={`Escribe una oración con “${form}”…`}
+          placeholder={voice.writeSentence(form)}
           className="block min-h-[104px] w-full resize-none overflow-hidden rounded-2xl border border-ink/10 bg-white/65 px-4 py-3 text-[17px] leading-normal text-fg outline-none transition-colors duration-200 placeholder:text-fg-faint focus:border-ink/25"
         />
         <div className="flex flex-wrap gap-2.5">
           <Button type="submit" size="lg" disabled={!text.trim() || checking} className="flex-1 sm:flex-none">
             {checking ? (
               <>
-                <Spinner /> Checking
+                <Spinner /> {t.checking}
               </>
             ) : (
-              "Check my sentence"
+              t.checkSentence
             )}
           </Button>
           <Button variant="secondary" size="lg" onClick={example} disabled={fetchingExample} className="flex-1 sm:flex-none">
             {fetchingExample ? (
               <>
-                <Spinner /> Thinking
+                <Spinner /> {t.thinking}
               </>
             ) : examples.length ? (
-              "Another example"
+              t.anotherExample
             ) : (
-              "Show me an example"
+              t.showExample
             )}
           </Button>
         </div>
@@ -147,14 +155,14 @@ export function SentenceSheet({ card, form, open, onClose }: { card: VerbCard; f
       {missing && (
         <div className="flex animate-pop flex-col gap-2 rounded-[18px] bg-white/55 p-4">
           <p className="m-0 text-[15px] text-fg-soft">
-            I don&apos;t see{" "}
-            <em lang="es" className="text-fg not-italic">
+            {t.notSeen[0]}{" "}
+            <em lang={lang} className="text-fg not-italic">
               {form}
             </em>{" "}
-            in your sentence.
+            {t.notSeen[1]}
           </p>
           <button type="button" onClick={() => check(true)} className="cursor-pointer self-start text-sm text-accent hover:text-accent-strong">
-            Check it anyway →
+            {t.checkAnyway}
           </button>
         </div>
       )}
@@ -168,8 +176,8 @@ export function SentenceSheet({ card, form, open, onClose }: { card: VerbCard; f
 
       {checked && !checking && (
         <div key={checked.sentence} aria-live="polite" className="flex animate-pop flex-col gap-3">
-          <span className={cn("self-start rounded-full px-3.5 py-1.5 text-sm font-semibold", VERDICTS[checked.verdict].className)}>
-            {VERDICTS[checked.verdict].label}
+          <span className={cn("self-start rounded-full px-3.5 py-1.5 text-sm font-semibold", VERDICT_TONE[checked.verdict])}>
+            {t.verdicts[checked.verdict]}
           </span>
           {changed && <Morph ops={checked.diff} corrected={checked.corrected} className="text-[20px] leading-snug font-medium" />}
           <Explanation text={checked.formNote} />
@@ -188,12 +196,12 @@ export function SentenceSheet({ card, form, open, onClose }: { card: VerbCard; f
       )}
 
       {latest && (
-        <div key={latest.spanish} className="flex animate-pop flex-col gap-1 border-l-2 border-accent/50 pl-3.5">
-          <span className="text-xs font-semibold tracking-[0.04em] text-fg-muted uppercase">Example</span>
-          <p lang="es" className="m-0 text-[17px] font-medium">
-            {latest.spanish}
+        <div key={latest.sentence} className="flex animate-pop flex-col gap-1 border-l-2 border-accent/50 pl-3.5">
+          <span className="text-xs font-semibold tracking-[0.04em] text-fg-muted uppercase">{t.example}</span>
+          <p lang={lang} className="m-0 text-[17px] font-medium">
+            {latest.sentence}
           </p>
-          <p className="m-0 text-[14px] text-fg-muted">{latest.english}</p>
+          <p className="m-0 text-[14px] text-fg-muted">{latest.translation}</p>
         </div>
       )}
     </Sheet>

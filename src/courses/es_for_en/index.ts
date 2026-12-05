@@ -6,7 +6,7 @@ import { CONCEPTS } from "./concepts";
 import { LEVELS } from "./curriculum";
 import { ERROR_TYPES } from "./error-types";
 import { IMPERATIVE_PERSON_LABELS, PERSON_LABELS, REFLEXIVE_PRONOUNS } from "./persons";
-import { GENERATION_PROMPT, GRADING_PROMPT, TUTOR_PROMPT } from "./prompts";
+import { EXAMPLE_PROMPT, EXAMPLE_TOPICS, GENERATION_PROMPT, GRADING_PROMPT, SENTENCE_CHECK_PROMPT, TUTOR_PROMPT } from "./prompts";
 import { TENSES, type TenseId } from "./tenses";
 
 // Spanish for English speakers: everything the learner reads is in English.
@@ -23,7 +23,8 @@ export const ES_FOR_EN: CourseContent = {
   subjectPronouns: new Set(["yo", "tú", "él", "ella", "nosotros", "nosotras", "ellos", "ellas", "usted", "ustedes"]),
   idPrefix: "",
   checkpointTitle: (level) => `Level ${level} checkpoint`,
-  prompts: { grading: GRADING_PROMPT, tutor: TUTOR_PROMPT, generation: GENERATION_PROMPT },
+  prompts: { grading: GRADING_PROMPT, tutor: TUTOR_PROMPT, generation: GENERATION_PROMPT, sentenceCheck: SENTENCE_CHECK_PROMPT, example: EXAMPLE_PROMPT },
+  exampleTopics: EXAMPLE_TOPICS,
   feedback: {
     accent: (form) => `Written with its accent: *${form}*.`,
     watchAccents: "Watch the accent marks.",

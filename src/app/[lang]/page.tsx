@@ -70,7 +70,7 @@ async function Paths() {
   const profile = await getProfile(user.id);
   const course = activeCourse(profile);
   if (!course) redirect("/welcome");
-  const [journey, verbs, t] = await Promise.all([getJourney(user.id, course.id), getVerbOverview(user.id), getT()]);
+  const [journey, verbs, t] = await Promise.all([getJourney(user.id, course.id), getVerbOverview(user.id, course.id), getT()]);
   const { currentLevel, activeStep } = journey;
   const share = journey.totalSkills ? journey.solidSkills / journey.totalSkills : 0;
   const card =

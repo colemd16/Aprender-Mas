@@ -1,4 +1,4 @@
-import { TENSES } from "@/courses/es_for_en/tenses";
+import type { TenseDef, VerbDrill } from "@/courses/types";
 
 // Text color for a verb challenge level (null: not started).
 export function levelTone(level: string | null) {
@@ -8,11 +8,8 @@ export function levelTone(level: string | null) {
   return "text-fg-subtle";
 }
 
-// Tenses grouped the way they're usually learned.
-export const TENSE_GROUPS: { title: string; tenses: (typeof TENSES)[number][] }[] = [
-  { title: "Indicative", tenses: TENSES.filter((t) => t.mood === "indicative" && t.kind === "simple") },
-  { title: "Progressive & going to", tenses: TENSES.filter((t) => t.kind === "periphrastic") },
-  { title: "Perfect", tenses: TENSES.filter((t) => t.mood === "indicative" && t.kind === "compound") },
-  { title: "Subjunctive", tenses: TENSES.filter((t) => t.mood === "subjunctive") },
-  { title: "Commands", tenses: TENSES.filter((t) => t.mood === "imperative") },
-];
+// The course's tenses, grouped the way they're learned.
+export function tenseGroups(drill: VerbDrill): { title: string; tenses: TenseDef[] }[] {
+  const byId = new Map(drill.tenses.map((t) => [t.id, t]));
+  return drill.groups.map((g) => ({ title: g.title, tenses: g.tenses.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : [])) }));
+}

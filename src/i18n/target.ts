@@ -14,6 +14,11 @@ export type TargetVoice = {
   whatToday: string;
   // Conjugations that cycle on the home screen's Verbs card.
   ticker: { verb: string; form: string }[];
+  // The Verbs tab: the answer box, the "use it in a sentence" box, and the ending drawn
+  // big on the Verbs card.
+  conjugate: string;
+  writeSentence: (form: string) => string;
+  verbMark: string;
 };
 
 export const TARGET_VOICE: Record<LanguageCode, TargetVoice> = {
@@ -32,6 +37,9 @@ export const TARGET_VOICE: Record<LanguageCode, TargetVoice> = {
       { verb: "decir", form: "dijiste" },
       { verb: "poner", form: "pusimos" },
     ],
+    conjugate: "Conjuga…",
+    writeSentence: (form) => `Escribe una oración con “${form}”…`,
+    verbMark: "-é",
   },
   en: {
     exact: "Exactly!",
@@ -47,5 +55,8 @@ export const TARGET_VOICE: Record<LanguageCode, TargetVoice> = {
       { verb: "be", form: "were" },
       { verb: "buy", form: "bought" },
     ],
+    conjugate: "Type the form…",
+    writeSentence: (form) => `Write a sentence with “${form}”…`,
+    verbMark: "-ed",
   },
 };

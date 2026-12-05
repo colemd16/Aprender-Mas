@@ -4,7 +4,7 @@ import type { CourseContent, Person } from "../types";
 import { CONCEPTS } from "./concepts";
 import { LEVELS } from "./curriculum";
 import { ERROR_TYPES } from "./error-types";
-import { GENERATION_PROMPT, GRADING_PROMPT, TUTOR_PROMPT } from "./prompts";
+import { EXAMPLE_PROMPT, EXAMPLE_TOPICS, GENERATION_PROMPT, GRADING_PROMPT, SENTENCE_CHECK_PROMPT, TUTOR_PROMPT } from "./prompts";
 import { TENSES } from "./tenses";
 import { englishForm, englishVerb, regularEnglishForm } from "./verbs";
 
@@ -45,7 +45,8 @@ export const EN_FOR_ES: CourseContent = {
   subjectPronouns: new Set(["i", "you", "he", "she", "it", "we", "they"]),
   idPrefix: "en-",
   checkpointTitle: (level) => `Prueba del nivel ${level}`,
-  prompts: { grading: GRADING_PROMPT, tutor: TUTOR_PROMPT, generation: GENERATION_PROMPT },
+  prompts: { grading: GRADING_PROMPT, tutor: TUTOR_PROMPT, generation: GENERATION_PROMPT, sentenceCheck: SENTENCE_CHECK_PROMPT, example: EXAMPLE_PROMPT },
+  exampleTopics: EXAMPLE_TOPICS,
   feedback: {
     accent: (form) => `Se escribe así: *${form}*.`,
     watchAccents: "Revisa la ortografía.",

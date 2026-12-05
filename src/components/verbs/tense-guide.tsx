@@ -2,37 +2,37 @@
 
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import { LEVELS } from "@/courses/es_for_en/curriculum";
-import { TENSE_GUIDES } from "@/courses/es_for_en/tense-guides";
-import { TENSES, type TenseId } from "@/courses/es_for_en/tenses";
+import { tenseName, type VerbDrill } from "@/courses/types";
 import { Dot } from "@/components/ui/pill";
 import { Sheet } from "@/components/ui/sheet";
-
-const TENSE = new Map<string, (typeof TENSES)[number]>(TENSES.map((t) => [t.id, t]));
+import { useT } from "@/i18n/client";
+import { useVerbDrill } from "./drill-context";
 
 // The journey step that first teaches a tense, if one does.
-function stepTeaching(tenseId: string) {
-  for (const level of LEVELS)
+function stepTeaching(drill: VerbDrill, tenseId: string) {
+  for (const level of drill.levels)
     for (const step of level.steps) if (step.forms?.tenses.some((t) => t === tenseId)) return { id: step.id, title: step.title, level: level.number };
   return null;
 }
 
 // When a tense is used, its signal words, how it's built and an example — plus, for a
 // card, what this exact form means, and whether the journey has covered the tense yet.
-export function TenseGuide({ tenseId, meaning, taught }: { tenseId: TenseId; meaning?: string; taught?: TenseId[] }) {
-  const tense = TENSE.get(tenseId);
-  const guide = TENSE_GUIDES[tenseId];
+export function TenseGuide({ tenseId, meaning, taught }: { tenseId: string; meaning?: string; taught?: string[] }) {
+  const drill = useVerbDrill();
+  const { verbs: t, common } = useT();
+  const tense = drill.tenses.find((x) => x.id === tenseId);
+  const guide = drill.guides[tenseId];
   if (!tense || !guide) return null;
-  const step = stepTeaching(tenseId);
+  const step = stepTeaching(drill, tenseId);
   const covered = taught?.includes(tenseId);
 
   return (
-    <section aria-label={tense.nameEn} className="flex flex-col gap-3.5">
+    <section aria-label={tenseName(tense, drill.from)} className="flex flex-col gap-3.5">
       <div className="flex flex-col gap-1">
         <h3 className="m-0 text-[17px] font-semibold">
-          {tense.nameEn}{" "}
-          <span lang="es" className="font-normal text-fg-muted">
-            · {tense.nameEs}
+          {tenseName(tense, drill.from)}{" "}
+          <span lang={drill.to} className="font-normal text-fg-muted">
+            · {tenseName(tense, drill.to)}
           </span>
         </h3>
         {meaning && <p className="m-0 text-[15px] text-accent-strong">“{meaning}”</p>}
@@ -49,35 +49,35 @@ export function TenseGuide({ tenseId, meaning, taught }: { tenseId: TenseId; mea
 
       <div className="flex flex-wrap gap-1.5">
         {guide.signals.map((s) => (
-          <span key={s} lang="es" className="rounded-full border border-ink/10 bg-white/65 px-2.5 py-1 text-[13px] text-fg-soft">
+          <span key={s} lang={drill.to} className="rounded-full border border-ink/10 bg-white/65 px-2.5 py-1 text-[13px] text-fg-soft">
             {s}
           </span>
         ))}
       </div>
 
       <div className="flex flex-col gap-1 rounded-[16px] bg-white/55 p-4">
-        <span className="text-xs font-semibold tracking-[0.04em] text-fg-muted uppercase">How it&apos;s built</span>
+        <span className="text-xs font-semibold tracking-[0.04em] text-fg-muted uppercase">{t.howBuilt}</span>
         <p className="m-0 text-[14px] leading-relaxed text-fg-soft">{guide.build}</p>
       </div>
 
       <div className="flex flex-col gap-0.5 border-l-2 border-accent/50 pl-3.5">
-        <p lang="es" className="m-0 text-[16px] font-medium">
-          {guide.example.es}
+        <p lang={drill.to} className="m-0 text-[16px] font-medium">
+          {guide.example.target}
         </p>
-        <p className="m-0 text-[14px] text-fg-muted">{guide.example.en}</p>
+        <p className="m-0 text-[14px] text-fg-muted">{guide.example.native}</p>
       </div>
 
       {taught && (
         <p className="m-0 text-[13px] text-fg-muted">
           {step ? (
             <>
-              {covered ? "Covered in the journey: " : "Not covered in the journey yet — it's taught in "}
+              {covered ? t.covered : t.notCovered}
               <Link href={`/steps/${step.id}`} className="text-accent no-underline hover:text-accent-strong">
-                Level {step.level} · {step.title}
+                {common.level(step.level)} · <span lang={drill.to}>{step.title}</span>
               </Link>
             </>
           ) : (
-            "Not part of the journey's steps — this challenge is the place to learn it."
+            t.notInJourney
           )}
         </p>
       )}
@@ -95,10 +95,10 @@ export function TenseInfo({
   children,
   onOpenChange,
 }: {
-  tenseIds: TenseId[];
+  tenseIds: string[];
   title: ReactNode;
   meaning?: string;
-  taught?: TenseId[];
+  taught?: string[];
   className?: string;
   children: ReactNode;
   onOpenChange?: (open: boolean) => void;

@@ -79,13 +79,13 @@ export function specialCue(
 // the helper-verb forms (han, has), which only go before a participle.
 export function gradeImpersonal(
   infinitive: string,
-  tenseId: TenseId,
+  tenseId: string,
   answer: string,
   personalForms: KnownForm[],
   accentMode: AccentMode = "warn",
 ): GradeResult | null {
   const usage = VERB_USAGE[infinitive]?.impersonal;
-  const expected = usage?.[tenseId];
+  const expected = usage?.[tenseId as TenseId];
   if (!usage || !expected) return null;
   const others: KnownForm[] = Object.entries(usage).map(([t, f]) => ({ tenseId: t as TenseId, person: "3s", form: f!.form, alternates: [] }));
   const result = gradeForm(
