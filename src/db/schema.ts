@@ -336,10 +336,8 @@ export const sessions = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => profiles.id, { onDelete: "cascade" }),
-    // The course practiced: Review lists a course's sessions. The app always sets it; the
-    // default only keeps the version deployed before courses existed working, and can go
-    // once this is deployed.
-    courseId: text("course_id").notNull().default("es_for_en"),
+    // The course practiced: Review lists a course's sessions.
+    courseId: text("course_id").notNull(),
     kind: sessionKindEnum("kind").notNull(),
     stepId: text("step_id").references(() => steps.id),
     startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
@@ -407,9 +405,8 @@ export const attemptErrors = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     attemptId: uuid("attempt_id").notNull(),
     userId: uuid("user_id").notNull(),
-    // The course whose error catalog `error_type_id` is from. The app always sets it; the
-    // default only keeps the version deployed before courses existed working.
-    courseId: text("course_id").notNull().default("es_for_en"),
+    // The course whose error catalog `error_type_id` is from.
+    courseId: text("course_id").notNull(),
     errorTypeId: text("error_type_id").notNull(),
     skillId: text("skill_id").references(() => skills.id),
     wrong: text("wrong").notNull(),

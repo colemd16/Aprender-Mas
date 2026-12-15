@@ -99,6 +99,13 @@
       "when": 1796492864773,
       "tag": "0013_error_types_by_course",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797297560310,
+      "tag": "0014_drop_course_id_defaults",
+      "breakpoints": true
     }
   ]
 }
