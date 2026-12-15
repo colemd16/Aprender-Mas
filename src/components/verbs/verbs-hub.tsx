@@ -15,8 +15,9 @@ import { useSavedSetup } from "./setup";
 import { practiceHref } from "./setup-links";
 
 const PAGE = 40;
-const FILTERS: VerbSet[] = ["common", "irregular", "started", "all"];
-const inSet = (v: VerbListItem, set: VerbSet) => (set === "common" ? v.common : set === "irregular" ? v.irregular : set === "started" ? v.started : true);
+const FILTERS: VerbSet[] = ["common", "irregular", "reflexive", "started", "all"];
+const inSet = (v: VerbListItem, set: VerbSet) =>
+  set === "common" ? v.common : set === "irregular" ? v.irregular : set === "reflexive" ? v.reflexive : set === "started" ? v.started : true;
 // Search ignores accents and case: "oir" finds oír.
 const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
@@ -36,6 +37,8 @@ export function VerbsHub({ verbs, stats }: { verbs: VerbListItem[]; stats: { sta
   const [query, setQuery] = useState("");
   const [shown, setShown] = useState(PAGE);
   const q = fold(query.trim());
+  // Only the filters this course's verbs have (English has no reflexive verbs).
+  const filters = useMemo(() => FILTERS.filter((f) => f !== "reflexive" || verbs.some((v) => v.reflexive)), [verbs]);
   const listed = useMemo(
     () => (q ? verbs.filter((v) => fold(v.infinitive).includes(q) || fold(v.gloss).includes(q)) : verbs.filter((v) => inSet(v, filter))),
     [verbs, filter, q],
@@ -93,7 +96,7 @@ export function VerbsHub({ verbs, stats }: { verbs: VerbListItem[]; stats: { sta
         </label>
         {!q && (
           <div className="-mx-5 flex gap-2 overflow-x-auto px-5 sm:mx-0 sm:px-0">
-            {FILTERS.map((f) => (
+            {filters.map((f) => (
               <button
                 key={f}
                 type="button"

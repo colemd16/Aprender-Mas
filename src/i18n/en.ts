@@ -295,9 +295,9 @@ export const en = {
     new: "New",
     notStarted: "Not started",
     // The verb library and the setup's quick picks.
-    filters: { common: "Most common", irregular: "Irregular", started: "In progress", all: "All" },
-    groups: { common: "Most common", irregular: "Irregular", started: "In progress", all: "All verbs" },
-    setNames: { common: "Most common verbs", irregular: "Irregular verbs", started: "Verbs in progress", all: "All verbs" },
+    filters: { common: "Most common", irregular: "Irregular", reflexive: "Reflexive", started: "In progress", all: "All" },
+    groups: { common: "Most common", irregular: "Irregular", reflexive: "Reflexive", started: "In progress", all: "All verbs" },
+    setNames: { common: "Most common verbs", irregular: "Irregular verbs", reflexive: "Reflexive verbs", started: "Verbs in progress", all: "All verbs" },
     hubTagline: "Pick your verbs, pick your tenses, go.",
     setUp: "Set up a practice",
     library: "Verb library",

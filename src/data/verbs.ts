@@ -29,14 +29,15 @@ import {
 // conjugation, English its irregular forms and helper verbs. `userId` must come from
 // getCurrentUser(): this connection bypasses RLS, so these filters are the protection.
 
-export type VerbSet = "common" | "irregular" | "started" | "all";
-export const VERB_SETS: VerbSet[] = ["common", "irregular", "started", "all"];
+export type VerbSet = "common" | "irregular" | "reflexive" | "started" | "all";
+export const VERB_SETS: VerbSet[] = ["common", "irregular", "reflexive", "started", "all"];
 
 type CatalogVerb = {
   infinitive: string;
   gloss: string; // what it means, in the learner's language
   rank: number | null;
   irregular: boolean;
+  reflexive: boolean; // Spanish -se verbs: levantarse, irse
   tenses: { tenseId: string; persons: Person[]; irregular: boolean }[];
   // Spanish: the verb's English parts, for saying what each form means.
   parts?: VerbEnglish;
@@ -96,7 +97,8 @@ async function loadCatalog(course: CourseContent): Promise<Catalog> {
   ]);
   const map = new Map<string, CatalogVerb>();
   for (const v of verbRows) {
-    const verb: CatalogVerb = { infinitive: v.infinitive, gloss: v.english, rank: v.rank, irregular: false, tenses: [] };
+    const reflexive = course.to === "es" && v.infinitive.endsWith("se");
+    const verb: CatalogVerb = { infinitive: v.infinitive, gloss: v.english, rank: v.rank, irregular: false, reflexive, tenses: [] };
     if (course.to === "es") verb.parts = verbEnglish({ english: v.english, gerund: v.gerund, participle: v.participle, past: PAST_ENGLISH[v.infinitive] });
     if (course.to === "en") {
       const data = englishVerb(v.infinitive);
@@ -210,7 +212,7 @@ function meaningOf(catalog: Catalog, verb: CatalogVerb, tenseId: string, person:
   return said || `${who.native.charAt(0).toUpperCase()}${who.native.slice(1)} (${firstSense(verb.gloss)})`;
 }
 
-export type VerbListItem = { infinitive: string; gloss: string; common: boolean; irregular: boolean; started: boolean; level: string | null; share: number };
+export type VerbListItem = { infinitive: string; gloss: string; common: boolean; irregular: boolean; reflexive: boolean; started: boolean; level: string | null; share: number };
 
 // The verb library, with how far along each verb is.
 export async function getVerbOverview(userId: string, courseId: string) {
@@ -223,6 +225,7 @@ export async function getVerbOverview(userId: string, courseId: string) {
       gloss: v.gloss,
       common: v.rank !== null,
       irregular: v.irregular,
+      reflexive: v.reflexive,
       started: progress.has(v.infinitive),
       level: verbLevel(counts)?.name ?? null,
       share: masteryShare(counts),
@@ -312,7 +315,15 @@ export async function planVerbChallenge(
   else {
     const set = options.set ?? "common";
     pool = [...catalog.verbs.values()].filter((v) =>
-      set === "common" ? v.rank !== null : set === "irregular" ? v.irregular : set === "started" ? progress.has(v.infinitive) : true,
+      set === "common"
+        ? v.rank !== null
+        : set === "irregular"
+          ? v.irregular
+          : set === "reflexive"
+            ? v.reflexive
+            : set === "started"
+              ? progress.has(v.infinitive)
+              : true,
     );
   }
 

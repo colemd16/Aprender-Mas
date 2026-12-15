@@ -21,6 +21,7 @@ const PAGE = 60;
 const GROUPS: { id: VerbSet; test: (v: VerbListItem) => boolean }[] = [
   { id: "common", test: (v) => v.common },
   { id: "irregular", test: (v) => v.irregular },
+  { id: "reflexive", test: (v) => v.reflexive },
   { id: "started", test: (v) => v.started },
   { id: "all", test: () => true },
 ];

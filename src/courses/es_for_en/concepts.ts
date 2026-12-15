@@ -100,6 +100,27 @@ In other tenses it uses the 3rd-person singular of **haber**, still never plural
 Think of it as a "boot": the four forms outside nosotros change.`,
   },
   {
+    id: "reflexive-routine",
+    title: "Me llamo, me levanto",
+    summary: "Reflexive verbs for your name and your day.",
+    explanation: `Some verbs come with a pronoun that points back at the subject. In the dictionary they end in **-se**: *llamarse, levantarse, acostarse*. You already use one: *me llamo Ana* is "I call myself Ana."
+
+Conjugate the verb as usual and put the matching pronoun in front:
+
+| | levantarse (to get up) |
+|---|---|
+| yo | **me** levanto |
+| tú | **te** levantas |
+| él, ella, usted | **se** levanta |
+| nosotros | **nos** levantamos |
+| ellos, ellas, ustedes | **se** levantan |
+
+Most of your daily routine is reflexive: *me despierto* (I wake up), *me ducho* (I shower), *me visto* (I get dressed), *me acuesto* (I go to bed). Stem changes still apply: *acostarse* → *me acuesto*.
+
+With body parts and clothes, Spanish uses *el, la*, not "my": *me lavo las manos* (I wash my hands), *¿te pusiste la chaqueta?* (did you put on your jacket?).`,
+    usageSkills: [{ id: "usage:daily-routine", title: "Reflexive verbs for your name and daily routine" }],
+  },
+  {
     id: "progressive",
     title: "Estar + gerund: what's happening now",
     summary: "Estoy hablando — for actions in progress right now.",
@@ -341,8 +362,18 @@ Placement: before a conjugated verb (*lo veo*), or attached to an infinitive, ge
     summary: "Me levanto, te acuerdas — when the action comes back to the subject.",
     explanation: `Reflexive verbs carry a pronoun that matches the subject: *me levanto, te levantas, se levanta, nos levantamos, se levantan*.
 
-Some change meaning when reflexive: *ir* (to go) vs **irse** (to leave), *dormir* (to sleep) vs **dormirse** (to fall asleep), *acordar* (to agree) vs **acordarse** (to remember).`,
-    usageSkills: [{ id: "usage:reflexive-verbs", title: "Reflexive verbs" }],
+The pronoun works in every tense: *me levanté, me levantaba, me he levantado*.
+
+Some change meaning when reflexive: *ir* (to go) vs **irse** (to leave), *dormir* (to sleep) vs **dormirse** (to fall asleep), *acordar* (to agree) vs **acordarse** (to remember), *quedar* (to be located, to arrange to meet) vs **quedarse** (to stay), *poner* (to put) vs **ponerse** (to put on; to become: *se puso nervioso*).
+
+**Where the pronoun goes** follows the same rule as *lo* and *le*:
+- Before a conjugated verb: *me voy a levantar*, *me estoy duchando*.
+- Or attached to an infinitive or gerund — both are correct: *voy a levantarme*, *estoy duchándome*.
+- Attached to an affirmative command, before a negative one: *¡levántate!* but *¡no te levantes!* For usted and ustedes: *siéntese*, *siéntense*.`,
+    usageSkills: [
+      { id: "usage:reflexive-verbs", title: "Reflexive verbs that change meaning" },
+      { id: "usage:reflexive-placement", title: "Reflexive pronoun placement with infinitives, gerunds and commands" },
+    ],
   },
   {
     id: "por-para",
