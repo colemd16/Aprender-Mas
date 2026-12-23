@@ -1,6 +1,7 @@
 import "server-only";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { errorTypeName } from "@/courses";
+import { countsAsSession } from "@/data/attempts";
 import { db } from "@/db";
 import { attemptErrors, attemptFollowUps, attempts, sessions, steps } from "@/db/schema";
 import { diffAnswer, type DiffOp } from "@/domain/grading/diff";
@@ -39,6 +40,7 @@ export async function listSessions(userId: string, options: { courseId?: string;
     .where(
       and(
         eq(sessions.userId, userId),
+        countsAsSession,
         options.courseId ? eq(sessions.courseId, options.courseId) : undefined,
         options.stepId ? eq(sessions.stepId, options.stepId) : undefined,
       ),
@@ -92,7 +94,7 @@ export async function getSessionReview(userId: string, sessionId: string): Promi
     })
     .from(sessions)
     .leftJoin(steps, eq(steps.id, sessions.stepId))
-    .where(and(eq(sessions.id, sessionId), eq(sessions.userId, userId)));
+    .where(and(eq(sessions.id, sessionId), eq(sessions.userId, userId), countsAsSession));
   if (!session) return null;
 
   const rows = await db

@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
-import { finishSession, moreQuestions, submitAnswer, type AnswerFeedback, type SessionSummary } from "@/app/[lang]/practice/actions";
+import { finishSession, moreQuestions, reopenCheckpoint, submitAnswer, type AnswerFeedback, type SessionSummary } from "@/app/[lang]/practice/actions";
 import type { PracticeItem } from "@/data/practice";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { Dock } from "@/components/ui/dock";
 import { Dot, Pill } from "@/components/ui/pill";
@@ -15,6 +15,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Wordmark } from "@/components/ui/wordmark";
 import { Explanation } from "./explanation";
 import { FollowUps } from "./follow-ups";
+import { LeaveCheckpoint, useStayPut } from "./leave-checkpoint";
 import { Morph, morphDuration } from "./morph";
 import { SessionSummaryView } from "./session-summary";
 import { languageName, type LanguageCode } from "@/domain/languages";
@@ -63,6 +64,7 @@ export function PracticeSession({ sessionId, kind, stepId, stepTitle, levelId, i
   const [untilComplete] = useState(kind === "learn" && (initialProgress?.needed ?? 0) > 0);
   const startNeeded = useRef(initialProgress?.needed ?? 0);
   const batches = useRef(0);
+  const [leavingTo, setLeavingTo] = useState<string | null>(null); // asking whether to give up the checkpoint
   const [, startTransition] = useTransition();
   const router = useRouter();
   const shownAt = useRef(0);
@@ -93,6 +95,36 @@ export function PracticeSession({ sessionId, kind, stepId, stepTitle, levelId, i
 
   const item = queue[index];
   const isLast = index >= queue.length - 1;
+
+  // A checkpoint is taken in one sitting: leaving before the last question is answered
+  // throws it away, so every way out asks first.
+  const stepHref = stepId ? `/steps/${stepId}` : "/journey";
+  const atStake =
+    kind === "checkpoint" && !!item && (phase.name === "answering" || phase.name === "grading" || (phase.name === "feedback" && !isLast));
+  useStayPut(atStake, sessionId, () => setLeavingTo(stepHref));
+
+  // Shown again after being left some other way (a refresh, the back button), it starts over.
+  const finished = useRef(false);
+  const wasLeft = useRef(false);
+  useEffect(() => {
+    if (kind !== "checkpoint" || finished.current) return;
+    let shown = true;
+    reopenCheckpoint(sessionId).then(
+      (open) => {
+        if (!shown) return;
+        if (!open) return router.replace(stepHref);
+        if (!wasLeft.current) return;
+        setIndex(0);
+        setAnswer("");
+        setPhase({ name: "answering" });
+      },
+      () => {}, // offline: the server still won't score a checkpoint that's short
+    );
+    return () => {
+      shown = false;
+      wasLeft.current = true;
+    };
+  }, [kind, sessionId, router, stepHref]);
 
   const speech = useSpeech(
     voice.speech,
@@ -169,7 +201,26 @@ export function PracticeSession({ sessionId, kind, stepId, stepTitle, levelId, i
   function finish() {
     inputRef.current?.blur();
     setPhase({ name: "finishing" });
-    startTransition(async () => setPhase({ name: "done", summary: await finishSession(sessionId) }));
+    startTransition(async () => {
+      const summary = await finishSession(sessionId);
+      finished.current = true;
+      setPhase({ name: "done", summary });
+    });
+  }
+
+  function end() {
+    if (atStake) setLeavingTo(stepHref);
+    else finish();
+  }
+
+  function leave(href: string) {
+    setLeavingTo(null);
+    speech.stop();
+    setPhase({ name: "finishing" });
+    startTransition(async () => {
+      await finishSession(sessionId).catch(() => {}); // unfinished, so this discards it
+      router.replace(href);
+    });
   }
 
   // The step is complete: close the session and go straight on to the next step.
@@ -205,12 +256,22 @@ export function PracticeSession({ sessionId, kind, stepId, stepTitle, levelId, i
     );
 
   return (
-    <div className="flex min-h-app flex-col">
+    <div
+      className="flex min-h-app flex-col"
+      onClickCapture={(e) => {
+        const link = atStake && !e.metaKey && !e.ctrlKey && !e.shiftKey && (e.target as Element).closest("a");
+        if (!link || link.target === "_blank") return;
+        e.preventDefault();
+        setLeavingTo(link.getAttribute("href") ?? stepHref);
+      }}
+    >
+      <LeaveCheckpoint open={leavingTo !== null} onStay={() => setLeavingTo(null)} onLeave={() => leave(leavingTo ?? stepHref)} />
+
       {/* Phones: one slim bar — end, how far through, how many. */}
       <header className="sticky top-[env(safe-area-inset-top)] z-40 flex items-center gap-2 bg-ground/70 py-2 pr-4 pl-2 backdrop-blur-xl sm:hidden">
         <button
           type="button"
-          onClick={finish}
+          onClick={end}
           disabled={busy}
           aria-label={t.practice.endSession}
           className="flex size-10 flex-none cursor-pointer items-center justify-center rounded-full text-fg-soft transition-[transform,color] duration-200 ease-spring active:scale-90 active:text-fg disabled:opacity-40"
@@ -243,7 +304,7 @@ export function PracticeSession({ sessionId, kind, stepId, stepTitle, levelId, i
           <div className="h-1 w-24 overflow-hidden rounded-full bg-ink/[0.07]">
             <div className="h-full rounded-full bg-accent transition-[width] duration-500 ease-out-expo" style={{ width: `${done * 100}%` }} />
           </div>
-          <Button variant="ghost" className="h-9 px-3 text-[13px] font-medium" onClick={finish} disabled={busy}>
+          <Button variant="ghost" className="h-9 px-3 text-[13px] font-medium" onClick={end} disabled={busy}>
             End
           </Button>
         </div>

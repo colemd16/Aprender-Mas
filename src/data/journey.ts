@@ -1,5 +1,6 @@
 import "server-only";
 import { and, asc, count, eq, gte, lte, ne, sql } from "drizzle-orm";
+import { countsAsSession } from "@/data/attempts";
 import { db } from "@/db";
 import { attempts, levels, sessions, skills, skillStates, stepProgress, stepSkills, steps } from "@/db/schema";
 import { buildJourney, type CurriculumStep } from "@/domain/progress/journey";
@@ -63,7 +64,7 @@ export async function getJourney(userId: string, courseId: CourseId, viewLevelId
       .select({ stepId: sessions.stepId, n: sql<number>`count(distinct ${sessions.id})::int` })
       .from(sessions)
       .innerJoin(attempts, and(eq(attempts.sessionId, sessions.id), eq(attempts.userId, userId)))
-      .where(and(eq(sessions.userId, userId), eq(sessions.courseId, courseId)))
+      .where(and(eq(sessions.userId, userId), eq(sessions.courseId, courseId), countsAsSession))
       .groupBy(sessions.stepId),
   ]);
 

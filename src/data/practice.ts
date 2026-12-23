@@ -30,6 +30,7 @@ import {
   type PlanSkill,
 } from "@/domain/practice/planner";
 import { findActiveStep, stepState } from "@/domain/progress/journey";
+import { CHECKPOINT_SIZE } from "@/domain/progress/rules";
 import { answersToSolid } from "@/domain/learner/skill-state";
 
 // Reads for practice. `userId` must come from getCurrentUser(): this connection
@@ -134,25 +135,37 @@ async function reachedStepIds(userId: string, courseId: string, sessionStepId: s
   return ordered.slice(0, frontier + 1).map((s) => s.id);
 }
 
+type OwnedSession = NonNullable<Awaited<ReturnType<typeof getOwnedSession>>>;
+
+// What a checkpoint can ask: every sentence of its level, by step.
+async function checkpointPool(userId: string, session: OwnedSession) {
+  const byStep = new Map<string, PlanExercise[]>();
+  if (!session.levelId) return byStep;
+  const levelSteps = await db
+    .select({ id: steps.id })
+    .from(steps)
+    .where(and(eq(steps.courseId, session.courseId), eq(steps.levelId, session.levelId), eq(steps.kind, "learn")));
+  const pool = await exercisesFor(
+    userId,
+    inArray(
+      exercises.stepId,
+      levelSteps.map((s) => s.id),
+    ),
+  );
+  for (const e of pool) byStep.set(e.stepId!, [...(byStep.get(e.stepId!) ?? []), e]);
+  return byStep;
+}
+
+// How many questions a checkpoint has: fewer than usual only if its level has fewer sentences.
+export async function checkpointSize(userId: string, session: OwnedSession) {
+  const available = [...(await checkpointPool(userId, session)).values()].reduce((n, list) => n + list.length, 0);
+  return Math.min(CHECKPOINT_SIZE, available);
+}
+
 // `continuing`: more questions for a session that's run through its first plan without
 // finishing the step — only what the step still needs, no reviews, no topping up.
-async function planFor(userId: string, session: NonNullable<Awaited<ReturnType<typeof getOwnedSession>>>, continuing: boolean): Promise<PlannedItem[]> {
-  if (session.kind === "checkpoint" && session.levelId) {
-    const levelSteps = await db
-      .select({ id: steps.id })
-      .from(steps)
-      .where(and(eq(steps.courseId, session.courseId), eq(steps.levelId, session.levelId), eq(steps.kind, "learn")));
-    const pool = await exercisesFor(
-      userId,
-      inArray(
-        exercises.stepId,
-        levelSteps.map((s) => s.id),
-      ),
-    );
-    const byStep = new Map<string, PlanExercise[]>();
-    for (const e of pool) byStep.set(e.stepId!, [...(byStep.get(e.stepId!) ?? []), e]);
-    return planCheckpoint(byStep);
-  }
+async function planFor(userId: string, session: OwnedSession, continuing: boolean): Promise<PlannedItem[]> {
+  if (session.kind === "checkpoint") return planCheckpoint(await checkpointPool(userId, session), Math.random, CHECKPOINT_SIZE);
 
   const stepSkillRows = await db
     .select({ id: skills.id, kind: skills.kind, correctCount: skillStates.correctCount, streak: skillStates.streak })
@@ -199,7 +212,7 @@ async function planFor(userId: string, session: NonNullable<Awaited<ReturnType<t
 // shouldn't (no answers).
 export async function getSessionPlan(
   userId: string,
-  session: NonNullable<Awaited<ReturnType<typeof getOwnedSession>>>,
+  session: OwnedSession,
   { continuing = false } = {},
 ): Promise<PracticeItem[]> {
   const plan = await planFor(userId, session, continuing);

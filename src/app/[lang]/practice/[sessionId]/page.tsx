@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { PracticeSession } from "@/components/practice/practice-session";
 import { getOwnedSession, getSessionPlan, getStepProgress } from "@/data/practice";
@@ -24,7 +24,7 @@ async function Practice({ params }: { params: PageProps<"/[lang]/practice/[sessi
   const { sessionId } = await params;
   const user = await getCurrentUser();
   const session = await getOwnedSession(user.id, sessionId);
-  if (!session) notFound();
+  if (!session) redirect("/journey"); // most likely a checkpoint that was left
   // A finished session's link opens its review.
   if (session.endedAt) redirect(`/sessions/${session.id}`);
 

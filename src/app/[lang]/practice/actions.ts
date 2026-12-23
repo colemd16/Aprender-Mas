@@ -4,11 +4,12 @@ import { and, eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { courseContent, errorTypeName } from "@/courses";
 import { db } from "@/db";
-import { attempts, checkpointAttempts, stepProgress, steps } from "@/db/schema";
-import { endSession, recordAttempt, startSession } from "@/data/attempts";
+import { attempts } from "@/db/schema";
+import { endSession, recordAttempt, restartCheckpoint, settleCheckpoint, startSession } from "@/data/attempts";
 import { getAccentLexicon } from "@/data/lexicon";
 import {
   canOpenStep,
+  checkpointSize,
   getNextStep,
   getOwnedSession,
   getSessionPlan,
@@ -25,7 +26,6 @@ import { diffAnswer, type DiffOp } from "@/domain/grading/diff";
 import { gradeForm } from "@/domain/grading/form-grader";
 import { gradeSentence, GradingUnavailableError } from "@/domain/grading/sentence/grade";
 import type { Verdict } from "@/domain/grading/types";
-import { CHECKPOINT_PASS } from "@/domain/progress/rules";
 import { getActionT } from "@/i18n/action";
 import { getCurrentUser } from "@/lib/auth";
 import { anthropic, GRADING_MODEL } from "@/lib/anthropic";
@@ -131,6 +131,14 @@ export async function moreQuestions(sessionId: string): Promise<PracticeItem[]> 
   return getSessionPlan(user.id, session, { continuing: true });
 }
 
+// A checkpoint is taken in one sitting: opened again before it's finished, it starts over.
+// False if it can't be, because it was left or it's finished.
+export async function reopenCheckpoint(sessionId: string): Promise<boolean> {
+  const user = await getCurrentUser();
+  const session = await getOwnedSession(user.id, sessionId);
+  return !!session && restartCheckpoint(user.id, session.id);
+}
+
 export type { UpNext };
 
 export type SessionSummary = {
@@ -147,32 +155,20 @@ export async function finishSession(sessionId: string): Promise<SessionSummary> 
   const session = await getOwnedSession(user.id, sessionId);
   if (!session) redirect("/journey");
 
+  // Left before its last question, a checkpoint is thrown away, answers and all.
+  const result = session.kind === "checkpoint" && !session.endedAt ? await settleCheckpoint(user.id, session.id, await checkpointSize(user.id, session)) : null;
+  const checkpoint = result && { ...result, nextLevelUnlocked: result.passed };
+
   const rows = await db
     .select({ verdict: attempts.verdict })
     .from(attempts)
     .where(and(eq(attempts.sessionId, session.id), eq(attempts.userId, user.id)));
   const correct = rows.filter((r) => r.verdict !== "incorrect").length;
 
-  let checkpoint: SessionSummary["checkpoint"] = null;
-  if (session.kind === "checkpoint" && session.stepId && !session.endedAt && rows.length) {
-    const score = correct / rows.length;
-    const passed = score >= CHECKPOINT_PASS;
-    await db.transaction(async (tx) => {
-      await tx.insert(checkpointAttempts).values({ userId: user.id, stepId: session.stepId!, score, passed });
-      if (passed) {
-        await tx
-          .insert(stepProgress)
-          .values({ userId: user.id, stepId: session.stepId!, status: "completed", completedAt: new Date() })
-          .onConflictDoUpdate({ target: [stepProgress.userId, stepProgress.stepId], set: { status: "completed", completedAt: new Date() } });
-      }
-    });
-    checkpoint = { score, passed, nextLevelUnlocked: passed };
-  }
-
   // No revalidatePath here: nothing is cached (every page reads fresh), and revalidating
   // from an action re-renders the page you're on — which sent a just-ended session to its
   // review page instead of letting the summary (and its Up next) show.
-  if (!session.endedAt) await endSession(user.id, session.id);
+  if (!session.endedAt && session.kind !== "checkpoint") await endSession(user.id, session.id);
   const skills = session.kind === "learn" && session.stepId ? await getStepSkillProgress(user.id, session.stepId) : [];
   // Decided here, from the saved progress — not from what the screen happened to see — so
   // a finished step always leads to the next one, however it was finished.
