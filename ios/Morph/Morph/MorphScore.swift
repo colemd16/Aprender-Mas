@@ -1,10 +1,38 @@
 import Foundation
 
-// One character of a correction, as the server (or `CharDiff` below) describes it.
-struct DiffOp: Codable, Hashable {
-    enum Op: String, Codable { case same, delete, insert }
+// One character of a correction, as it's drawn and felt.
+struct DiffOp: Hashable {
+    enum Op { case same, delete, insert }
     let op: Op
     let char: String
+}
+
+// One character of a correction, as the server sends it (src/domain/grading/diff.ts).
+struct ServerOp: Codable, Hashable {
+    enum Op: String, Codable { case same, delete, insert, accent }
+    let op: Op
+    let char: String
+}
+
+extension [ServerOp] {
+    // The server sends an accent as one step with only the new letter. Here it's the old
+    // letter flipping to the new one, so the old one comes from the answer.
+    func changes(from answer: String) -> [DiffOp] {
+        let written = Array<Character>(answer)
+        var at = 0
+        return flatMap { step -> [DiffOp] in
+            defer { if step.op != .insert { at += 1 } }
+            switch step.op {
+            case .same: return [DiffOp(op: .same, char: step.char)]
+            case .delete: return [DiffOp(op: .delete, char: step.char)]
+            case .insert: return [DiffOp(op: .insert, char: step.char)]
+            case .accent:
+                let plain = MorphScore.fold(step.char)
+                let old = written.indices.contains(at) ? String(written[at]) : plain
+                return [DiffOp(op: .delete, char: MorphScore.fold(old) == plain ? old : plain), DiffOp(op: .insert, char: step.char)]
+            }
+        }
+    }
 }
 
 // The timing of a word changing into the right one. The letters on screen and the

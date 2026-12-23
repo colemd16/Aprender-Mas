@@ -348,8 +348,8 @@ private struct ChallengeView: View {
 
     @ViewBuilder private func result(_ feedback: VerbFeedback) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            if !feedback.verdict.isRight { MorphText(stage: .morph(feedback.diff, feedback.verdict), size: 36) }
-            else if feedback.note != nil { MorphText(stage: .morph(feedback.diff, feedback.verdict), size: 36, felt: false) }
+            if !feedback.verdict.isRight { MorphText(stage: .morph(feedback.changes, feedback.verdict), size: 36) }
+            else if feedback.note != nil { MorphText(stage: .morph(feedback.changes, feedback.verdict), size: 36, felt: false) }
             if let note = feedback.note {
                 MistakeCard(mistake: Mistake(label: note.label, explanation: note.explanation, counts: !feedback.verdict.isRight)).arrives(0, after: feedback.verdict.isRight ? 0 : 0.5)
             }
@@ -486,7 +486,7 @@ struct SentenceSheet: View {
     }
 
     private var stage: MorphText.Stage? {
-        if let check { return .morph(check.diff, check.verdict == .natural ? .correct : check.verdict == .almost ? .acceptable : .incorrect) }
+        if let check { return .morph(check.changes, check.verdict == .natural ? .correct : check.verdict == .almost ? .acceptable : .incorrect) }
         return checking ? .waiting(text) : nil
     }
 

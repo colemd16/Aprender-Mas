@@ -102,6 +102,43 @@ final class MorphTests: XCTestCase {
         }
     }
 
+    // Fixtures/corrections.json is what the server's diffAnswer (src/domain/grading/diff.ts) gives for each pair.
+    func testServerCorrectionsTurnTheAnswerIntoTheRightOne() throws {
+        struct Correction: Decodable { let answer: String; let corrected: String; let diff: [ServerOp] }
+        let all = try fixture([Correction].self, "corrections")
+        XCTAssertTrue(all.contains { $0.diff.contains { $0.op == .accent } })
+        for c in all {
+            let changes = c.diff.changes(from: c.answer)
+            let result = apply(changes)
+            // Letters that only change case count as the same, and come in the corrected case.
+            XCTAssertEqual(result.before.lowercased(), c.answer.lowercased())
+            XCTAssertEqual(result.after, c.corrected)
+            XCTAssertEqual(MorphScore(changes).changes.filter { $0.kind == .accent }.count, c.diff.filter { $0.op == .accent }.count, c.answer)
+        }
+    }
+
+    func testAnAnswerMissingAnAccentDecodes() throws {
+        XCTAssertEqual(try fixture(AnswerFeedback.self, "answer_accent").changes.filter { $0.op != .same }.map(\.char), ["a", "á"])
+    }
+
+    // MARK: Failed requests
+
+    func testFailuresAreWrittenDownWithoutWhatWasSent() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("failures-\(UUID()).log")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let log = FailureLog(file: file, keeping: 3)
+        var request = URLRequest(url: URL(string: "https://morph.test/api/v1/verbs/detail?verb=secret")!)
+        request.httpMethod = "POST"
+        request.httpBody = Data("secret".utf8)
+        log.note(request, URLError(.cancelled)) // a screen going away isn't a failure
+        for _ in 0..<4 { log.note(request, URLError(.networkConnectionLost)) }
+        log.note(request, HTTPURLResponse(url: request.url!, statusCode: 502, httpVersion: nil, headerFields: nil)!)
+        let lines = try String(contentsOf: file, encoding: .utf8).split(separator: "\n")
+        XCTAssertEqual(lines.count, 3)
+        XCTAssertTrue(lines[0].hasSuffix("POST /api/v1/verbs/detail connection -1005"), "\(lines[0])")
+        XCTAssertTrue(lines[2].hasSuffix("POST /api/v1/verbs/detail status 502"), "\(lines[2])")
+    }
+
     func testAnAccentIsOneFlip() {
         let score = MorphScore(CharDiff.between("esta", "está"))
         XCTAssertEqual(score.changes.map(\.kind), [.accent])

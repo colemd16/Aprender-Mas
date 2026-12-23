@@ -153,8 +153,9 @@ struct Mistake: Codable, Equatable { let label: String; let explanation: String;
 
 struct AnswerFeedback: Codable, Equatable {
     struct StepCompleted: Codable, Equatable { let title: String; let next: UpNext? }
-    let attemptId: String; let verdict: Verdict; let answer: String; let corrected: String; let diff: [DiffOp]
+    let attemptId: String; let verdict: Verdict; let answer: String; let corrected: String; let diff: [ServerOp]
     let errors: [Mistake]; let tip: String?; let newlySolid: [String]; let progress: Progress?; let stepCompleted: StepCompleted?
+    var changes: [DiffOp] { diff.changes(from: answer) }
 }
 
 struct SessionSummary: Codable, Equatable {
@@ -168,7 +169,8 @@ struct SessionPage: Codable, Equatable {
     struct Checkpoint: Codable, Equatable { let passed: Bool }
     struct Attempt: Codable, Equatable, Identifiable {
         let id: String; let kind: PracticeItem.Kind; let prompt: String; let answer: String; let corrected: String; let verdict: Verdict
-        let inputMode: String; let tip: String?; let diff: [DiffOp]; let errors: [Mistake]; let followUps: [FollowUp]
+        let inputMode: String; let tip: String?; let diff: [ServerOp]; let errors: [Mistake]; let followUps: [FollowUp]
+        var changes: [DiffOp] { diff.changes(from: answer) }
     }
     struct Review: Codable, Equatable {
         let id: String; let kind: SessionKind; let stepId: String?; let startedAt: Date; let stepTitle: String?; let levelId: Int?
@@ -230,15 +232,17 @@ struct MoreCards: Codable { let cards: [VerbCard] }
 
 struct VerbFeedback: Codable, Equatable {
     struct Note: Codable, Equatable { let label: String; let explanation: String }
-    let verdict: Verdict; let answer: String; let corrected: String; let diff: [DiffOp]; let note: Note?
+    let verdict: Verdict; let answer: String; let corrected: String; let diff: [ServerOp]; let note: Note?
     let correct: Int; let tenseLevelUp: String?; let verbLevelUp: String?
+    var changes: [DiffOp] { diff.changes(from: answer) }
 }
 
 struct SentenceResult: Codable, Equatable {
     struct Check: Codable, Equatable {
         enum Verdict: String, Codable { case natural, almost, off }
-        let sentence: String; let diff: [DiffOp]; let verdict: Verdict; let corrected: String
+        let sentence: String; let diff: [ServerOp]; let verdict: Verdict; let corrected: String
         let formNote: String?; let notes: [String]; let translation: String?
+        var changes: [DiffOp] { diff.changes(from: sentence) }
     }
     let missing: String?
     let check: Check?

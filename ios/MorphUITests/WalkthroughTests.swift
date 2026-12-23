@@ -229,6 +229,28 @@ final class WalkthroughTests: XCTestCase {
         XCTAssertFalse(text("Checkpoint passed").exists)
     }
 
+    // A missing accent is a step of its own in a correction, in practice and in past sessions.
+    func test7Accents() {
+        signIn()
+        tab("Review").tap()
+        see(text("Past sessions"))
+        button("15").tap()
+        see(button("Ella esta en casa, corrected to Ella está en casa"))
+        shot("28-accent-in-session")
+        app.terminate()
+        app.launch()
+        see(button("Continue"), 30)
+        button("Continue").tap()
+        let answer = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Your answer in Spanish'")).firstMatch
+        see(answer)
+        answer.tap()
+        answer.typeText("Ella esta en casa")
+        button("Check answer").tap()
+        see(text("Watch the accent"))
+        sleep(1)
+        shot("29-accent-in-practice")
+    }
+
     func test5Settings() {
         signIn()
         see(button("Settings"))

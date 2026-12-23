@@ -25,12 +25,20 @@ const routes = [
   // The first answer is corrected (after a wait, like the real grader), the rest are right.
   ["POST", /^\/api\/v1\/sessions\/[^/]+\/answers$/, async (body) => {
     await wait(1500);
+    if (body.answer === "Ella esta en casa") return fixture("answer_accent");
     if (answers++ % 2 === 0) return fixture("answer_sentence");
     return { ...fixture("answer_sentence"), attemptId: `a${answers}`, verdict: "correct", answer: body.answer, corrected: body.answer, diff: same(body.answer), errors: [], tip: null };
   }],
   ["POST", /^\/api\/v1\/sessions\/[^/]+\/more$/, () => fixture("more")],
   ["POST", /^\/api\/v1\/sessions\/[^/]+\/finish$/, () => ({ ...fixture("finish"), stepComplete: true, upNext: checkpoint })],
-  ["GET", /^\/api\/v1\/sessions\/[^/]+$/, () => fixture("session")],
+  ["GET", /^\/api\/v1\/sessions\/[^/]+$/, () => {
+    // A past session with a missing accent in it, first.
+    const page = fixture("session");
+    const { id, prompt, inputMode, followUps } = page.review.attempts[0];
+    const { answer, corrected, verdict, diff, errors, tip } = fixture("answer_accent");
+    page.review.attempts.unshift({ id: `${id}-accent`, kind: "sentence", prompt, inputMode, followUps, answer, corrected, verdict, diff, errors, tip });
+    return page;
+  }],
   ["GET", /^\/api\/v1\/verbs\/detail$/, () => fixture("verb")],
   ["POST", /^\/api\/v1\/verbs\/challenge$/, () => fixture("challenge")],
   ["POST", /^\/api\/v1\/verbs\/cards$/, () => fixture("cards")],

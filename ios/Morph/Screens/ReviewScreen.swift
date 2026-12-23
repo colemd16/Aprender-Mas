@@ -122,7 +122,7 @@ private struct AttemptCard: View {
     let attempt: SessionPage.Attempt
     @State private var replay = 0
 
-    private var changed: Bool { attempt.diff.contains { $0.op != .same } }
+    private var changed: Bool { attempt.changes.contains { $0.op != .same } }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -133,7 +133,7 @@ private struct AttemptCard: View {
                 Image(systemName: attempt.verdict == .incorrect ? "xmark.circle.fill" : "checkmark.circle.fill").foregroundStyle(attempt.verdict.color)
             }
             if replay > 0 {
-                MorphText(stage: .morph(attempt.diff, attempt.verdict), size: 25).id(replay).onTapGesture { replay += 1 }
+                MorphText(stage: .morph(attempt.changes, attempt.verdict), size: 25).id(replay).onTapGesture { replay += 1 }
             } else {
                 Button { replay += 1 } label: {
                     HStack(alignment: .firstTextBaseline) {
@@ -165,7 +165,7 @@ private struct AttemptCard: View {
 
     // What was written, with its changes marked in place.
     private var tracked: Text {
-        attempt.diff.reduce(Text(verbatim: "")) { sum, op in
+        attempt.changes.reduce(Text(verbatim: "")) { sum, op in
             switch op.op {
             case .same: sum + Text(verbatim: op.char).foregroundStyle(Color.ink)
             case .delete: sum + Text(verbatim: op.char).foregroundStyle(Color.wrong.opacity(0.7)).strikethrough()

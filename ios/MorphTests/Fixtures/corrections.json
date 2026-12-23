@@ -1,0 +1,386 @@
+[
+  {
+    "answer": "hablas",
+    "corrected": "hablo",
+    "diff": [
+      {
+        "op": "same",
+        "char": "h"
+      },
+      {
+        "op": "same",
+        "char": "a"
+      },
+      {
+        "op": "same",
+        "char": "b"
+      },
+      {
+        "op": "same",
+        "char": "l"
+      },
+      {
+        "op": "delete",
+        "char": "a"
+      },
+      {
+        "op": "delete",
+        "char": "s"
+      },
+      {
+        "op": "insert",
+        "char": "o"
+      }
+    ]
+  },
+  {
+    "answer": "esta",
+    "corrected": "está",
+    "diff": [
+      {
+        "op": "same",
+        "char": "e"
+      },
+      {
+        "op": "same",
+        "char": "s"
+      },
+      {
+        "op": "same",
+        "char": "t"
+      },
+      {
+        "op": "accent",
+        "char": "á"
+      }
+    ]
+  },
+  {
+    "answer": "El esta aqui",
+    "corrected": "Él está aquí",
+    "diff": [
+      {
+        "op": "accent",
+        "char": "É"
+      },
+      {
+        "op": "same",
+        "char": "l"
+      },
+      {
+        "op": "same",
+        "char": " "
+      },
+      {
+        "op": "same",
+        "char": "e"
+      },
+      {
+        "op": "same",
+        "char": "s"
+      },
+      {
+        "op": "same",
+        "char": "t"
+      },
+      {
+        "op": "accent",
+        "char": "á"
+      },
+      {
+        "op": "same",
+        "char": " "
+      },
+      {
+        "op": "same",
+        "char": "a"
+      },
+      {
+        "op": "same",
+        "char": "q"
+      },
+      {
+        "op": "same",
+        "char": "u"
+      },
+      {
+        "op": "accent",
+        "char": "í"
+      }
+    ]
+  },
+  {
+    "answer": "hablé",
+    "corrected": "hable",
+    "diff": [
+      {
+        "op": "same",
+        "char": "h"
+      },
+      {
+        "op": "same",
+        "char": "a"
+      },
+      {
+        "op": "same",
+        "char": "b"
+      },
+      {
+        "op": "same",
+        "char": "l"
+      },
+      {
+        "op": "accent",
+        "char": "e"
+      }
+    ]
+  },
+  {
+    "answer": "tu eres medico",
+    "corrected": "Tú eres médico",
+    "diff": [
+      {
+        "op": "same",
+        "char": "T"
+      },
+      {
+        "op": "accent",
+        "char": "ú"
+      },
+      {
+        "op": "same",
+        "char": " "
+      },
+      {
+        "op": "same",
+        "char": "e"
+      },
+      {
+        "op": "same",
+        "char": "r"
+      },
+      {
+        "op": "same",
+        "char": "e"
+      },
+      {
+        "op": "same",
+        "char": "s"
+      },
+      {
+        "op": "same",
+        "char": " "
+      },
+      {
+        "op": "same",
+        "char": "m"
+      },
+      {
+        "op": "accent",
+        "char": "é"
+      },
+      {
+        "op": "same",
+        "char": "d"
+      },
+      {
+        "op": "same",
+        "char": "i"
+      },
+      {
+        "op": "same",
+        "char": "c"
+      },
+      {
+        "op": "same",
+        "char": "o"
+      }
+    ]
+  },
+  {
+    "answer": "manana",
+    "corrected": "mañana",
+    "diff": [
+      {
+        "op": "same",
+        "char": "m"
+      },
+      {
+        "op": "same",
+        "char": "a"
+      },
+      {
+        "op": "accent",
+        "char": "ñ"
+      },
+      {
+        "op": "same",
+        "char": "a"
+      },
+      {
+        "op": "same",
+        "char": "n"
+      },
+      {
+        "op": "same",
+        "char": "a"
+      }
+    ]
+  },
+  {
+    "answer": "yo tieno que ir a la medico",
+    "corrected": "tengo que ir al médico",
+    "diff": [
+      {
+        "op": "delete",
+        "char": "y"
+      },
+      {
+        "op": "delete",
+        "char": "o"
+      },
+      {
+        "op": "delete",
+        "char": " "
+      },
+      {
+        "op": "same",
+        "char": "t"
+      },
+      {
+        "op": "delete",
+        "char": "i"
+      },
+      {
+        "op": "same",
+        "char": "e"
+      },
+      {
+        "op": "same",
+        "char": "n"
+      },
+      {
+        "op": "insert",
+        "char": "g"
+      },
+      {
+        "op": "same",
+        "char": "o"
+      },
+      {
+        "op": "same",
+        "char": " "
+      },
+      {
+        "op": "same",
+        "char": "q"
+      },
+      {
+        "op": "same",
+        "char": "u"
+      },
+      {
+        "op": "same",
+        "char": "e"
+      },
+      {
+        "op": "same",
+        "char": " "
+      },
+      {
+        "op": "same",
+        "char": "i"
+      },
+      {
+        "op": "same",
+        "char": "r"
+      },
+      {
+        "op": "same",
+        "char": " "
+      },
+      {
+        "op": "same",
+        "char": "a"
+      },
+      {
+        "op": "delete",
+        "char": " "
+      },
+      {
+        "op": "same",
+        "char": "l"
+      },
+      {
+        "op": "delete",
+        "char": "a"
+      },
+      {
+        "op": "same",
+        "char": " "
+      },
+      {
+        "op": "same",
+        "char": "m"
+      },
+      {
+        "op": "accent",
+        "char": "é"
+      },
+      {
+        "op": "same",
+        "char": "d"
+      },
+      {
+        "op": "same",
+        "char": "i"
+      },
+      {
+        "op": "same",
+        "char": "c"
+      },
+      {
+        "op": "same",
+        "char": "o"
+      }
+    ]
+  },
+  {
+    "answer": "ÉL COMIO",
+    "corrected": "él comió",
+    "diff": [
+      {
+        "op": "same",
+        "char": "é"
+      },
+      {
+        "op": "same",
+        "char": "l"
+      },
+      {
+        "op": "same",
+        "char": " "
+      },
+      {
+        "op": "same",
+        "char": "c"
+      },
+      {
+        "op": "same",
+        "char": "o"
+      },
+      {
+        "op": "same",
+        "char": "m"
+      },
+      {
+        "op": "same",
+        "char": "i"
+      },
+      {
+        "op": "accent",
+        "char": "ó"
+      }
+    ]
+  }
+]

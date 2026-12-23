@@ -125,7 +125,7 @@ private struct PracticeView: View {
     private var word: MorphText.Stage? {
         switch model.phase {
         case .grading: .waiting(model.answer.trimmingCharacters(in: .whitespacesAndNewlines))
-        case .feedback(let feedback): .morph(feedback.diff, feedback.verdict)
+        case .feedback(let feedback): .morph(feedback.changes, feedback.verdict)
         default: nil
         }
     }
@@ -297,7 +297,7 @@ private struct FeedbackView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            if feedback.diff.contains(where: { $0.op != .same }) {
+            if feedback.changes.contains(where: { $0.op != .same }) {
                 (Text(tr("You wrote ", "Escribiste ")) + Text(feedback.answer).fontWeight(.semibold)).font(.subheadline).foregroundStyle(Color.inkMuted)
             }
             if let done = feedback.stepCompleted {

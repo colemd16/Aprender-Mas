@@ -1,0 +1,92 @@
+{
+  "ok": true,
+  "attemptId": "accent",
+  "verdict": "acceptable",
+  "answer": "Ella esta en casa",
+  "corrected": "Ella está en casa",
+  "diff": [
+    {
+      "op": "same",
+      "char": "E"
+    },
+    {
+      "op": "same",
+      "char": "l"
+    },
+    {
+      "op": "same",
+      "char": "l"
+    },
+    {
+      "op": "same",
+      "char": "a"
+    },
+    {
+      "op": "same",
+      "char": " "
+    },
+    {
+      "op": "same",
+      "char": "e"
+    },
+    {
+      "op": "same",
+      "char": "s"
+    },
+    {
+      "op": "same",
+      "char": "t"
+    },
+    {
+      "op": "accent",
+      "char": "á"
+    },
+    {
+      "op": "same",
+      "char": " "
+    },
+    {
+      "op": "same",
+      "char": "e"
+    },
+    {
+      "op": "same",
+      "char": "n"
+    },
+    {
+      "op": "same",
+      "char": " "
+    },
+    {
+      "op": "same",
+      "char": "c"
+    },
+    {
+      "op": "same",
+      "char": "a"
+    },
+    {
+      "op": "same",
+      "char": "s"
+    },
+    {
+      "op": "same",
+      "char": "a"
+    }
+  ],
+  "errors": [
+    {
+      "label": "Accent",
+      "explanation": "Watch the accent: *está*.",
+      "counts": false
+    }
+  ],
+  "tip": null,
+  "newlySolid": [],
+  "progress": {
+    "solid": 4,
+    "total": 6,
+    "needed": 3
+  },
+  "stepCompleted": null
+}

@@ -48,15 +48,15 @@ final class API: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
     // MARK: Requests
 
     func get<T: Decodable>(_ path: String, _ query: [String: String] = [:]) async throws -> T {
-        try decode(await send(request("GET", path, query)))
+        try await fetch(request("GET", path, query))
     }
 
     func post<T: Decodable>(_ path: String, _ body: some Encodable) async throws -> T {
-        try decode(await send(request("POST", path, body: JSONEncoder().encode(body))))
+        try await fetch(request("POST", path, body: JSONEncoder().encode(body)))
     }
 
     func post<T: Decodable>(_ path: String) async throws -> T {
-        try decode(await send(request("POST", path)))
+        try await fetch(request("POST", path))
     }
 
     func call(_ method: String, _ path: String, _ body: some Encodable) async throws {
@@ -78,11 +78,12 @@ final class API: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
     // The tutor's answer, in pieces as it's written.
     func stream(_ path: String, _ body: some Encodable) async throws -> AsyncThrowingStream<String, Error> {
         let request = try request("POST", path, body: JSONEncoder().encode(body))
-        let (bytes, response) = try await session.bytes(for: request)
+        let (bytes, response) = try await noting(request) { try await session.bytes(for: request) }
         saveCookies()
         guard (response as? HTTPURLResponse)?.statusCode == 200 else {
             var data = Data()
             for try await byte in bytes { data.append(byte) }
+            FailureLog.shared.note(request, response)
             throw failure(response, data)
         }
         return AsyncThrowingStream { continuation in
@@ -101,6 +102,7 @@ final class API: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
                     if !pending.isEmpty { continuation.yield(String(decoding: pending, as: UTF8.self)) }
                     continuation.finish()
                 } catch {
+                    FailureLog.shared.note(request, error)
                     continuation.finish(throwing: error)
                 }
             }
@@ -146,13 +148,27 @@ final class API: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
     }
 
     private func send(_ request: URLRequest) async throws -> Data {
-        let (data, response) = try await session.data(for: request)
+        let (data, response) = try await noting(request) { try await session.data(for: request) }
         saveCookies()
-        guard let status = (response as? HTTPURLResponse)?.statusCode, (200..<300).contains(status) else { throw failure(response, data) }
+        guard let status = (response as? HTTPURLResponse)?.statusCode, (200..<300).contains(status) else {
+            FailureLog.shared.note(request, response)
+            throw failure(response, data)
+        }
         return data
     }
 
-    private func decode<T: Decodable>(_ data: Data) throws -> T { try JSONDecoder.morph.decode(T.self, from: data) }
+    private func fetch<T: Decodable>(_ request: URLRequest) async throws -> T {
+        let data = try await send(request)
+        return try await noting(request) { try JSONDecoder.morph.decode(T.self, from: data) }
+    }
+
+    // Whatever goes wrong is written down before it's passed on.
+    private func noting<T>(_ request: URLRequest, _ work: () async throws -> T) async throws -> T {
+        do { return try await work() } catch {
+            FailureLog.shared.note(request, error)
+            throw error
+        }
+    }
 
     private struct ServerError: Decodable { let error: String?; let code: String? }
 
