@@ -52,6 +52,8 @@ final class PracticeModel {
         if let toGo { return min(1, max(0, Double(startNeeded - toGo) / Double(max(1, startNeeded)))) }
         return Double(answered) / Double(max(1, queue.count))
     }
+    // A checkpoint left before its last answer is thrown away: the server won't score or save it.
+    var atStake: Bool { kind == .checkpoint && item != nil && answered < queue.count }
     var answered: Int { if case .feedback = phase { index + 1 } else { index } }
     var counter: String {
         if let toGo { return toGo == 0 ? tr("done", "listo") : tr("\(toGo) to go", "faltan \(toGo)") }

@@ -25,6 +25,7 @@ private struct PracticeView: View {
     @State private var cursor: TextSelection?
     @State private var listener = Listener()
     @State private var settled = false // the word has finished changing
+    @State private var leaving = false // asking whether to give up the checkpoint
     @State private var speaks = false // answered by voice last time: leave the keyboard down
     @FocusState private var typing: Bool
 
@@ -41,6 +42,17 @@ private struct PracticeView: View {
         .animation(.smooth(duration: 0.4), value: isDone)
         .overlay(alignment: .topLeading) {
             if case .preparing = model.phase { closer.padding(.leading, 12) } else if case .broken = model.phase { closer.padding(.leading, 12) }
+        }
+        .alert(tr("Leave the checkpoint?", "¿Salir de la prueba?"), isPresented: $leaving) {
+            Button(tr("Keep going", "Seguir"), role: .cancel) {
+                if model.phase == .answering, !speaks { typing = true }
+            }
+            Button(tr("Leave", "Salir"), role: .destructive) {
+                Haptics.shared.play(HapticScore.sheetDown)
+                app.cover = nil
+            }
+        } message: {
+            Text(tr("If you leave now, this attempt won't count. None of your answers will be saved, and next time you'll start over from the first question.", "Si sales ahora, este intento no cuenta. No se guardará ninguna de tus respuestas y la próxima vez empezarás desde la primera pregunta."))
         }
         .onDisappear {
             listener.stop()
@@ -68,7 +80,11 @@ private struct PracticeView: View {
             HStack(spacing: 12) {
                 RoundButton(symbol: "xmark", label: tr("End session", "Terminar sesión")) {
                     typing = false
-                    if model.answered == 0 { app.cover = nil } else { Task { await model.finish() } }
+                    if model.atStake {
+                        listener.stop()
+                        leaving = true
+                        Haptics.shared.play(HapticScore.denied)
+                    } else if model.answered == 0 { app.cover = nil } else { Task { await model.finish() } }
                 }
                 .disabled(model.busy)
                 Bar(value: model.share)
