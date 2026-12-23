@@ -37,12 +37,24 @@ final class AppModel {
     var review = Loaded<ReviewPage>()
     var verbs = Loaded<VerbList>()
 
+    // Every page asked for gets a number, so an answer that comes late can't replace a newer
+    // one, or bring back a page from before everything was cleared.
+    @ObservationIgnored private var asked = 0
+    @ObservationIgnored private var clearedAt = 0
+    @ObservationIgnored private var shown: [PartialKeyPath<AppModel>: Int] = [:]
+
     func start() async {
         guard API.shared.hasSession else { phase = .signedOut; return }
         await refresh()
     }
 
+    // For opening the app and trying again: a failure shows as the page itself.
     func refresh() async {
+        do { try await reload() } catch { if phase == .loading { phase = .offline(error.text) } }
+    }
+
+    // For after something changed: whoever asked says what went wrong.
+    func reload() async throws {
         do {
             let me: Me = try await API.shared.get("/api/v1/me")
             self.me = me
@@ -54,7 +66,15 @@ final class AppModel {
             phase = .ready
         } catch {
             handle(error)
-            if phase == .loading { phase = .offline(error.text) }
+            throw error
+        }
+    }
+
+    // Catches up with something that's already saved: if that fails, the saving didn't.
+    func reloadSaved() async throws {
+        do { try await reload() } catch {
+            if APIError(error) == .signedOut { throw error }
+            throw APIError.message(tr("That's saved, but Morph couldn't reload. Close the app and open it again to see it.", "Eso quedó guardado, pero Morph no pudo recargar. Cierra la app y ábrela otra vez para verlo."))
         }
     }
 
@@ -98,7 +118,30 @@ final class AppModel {
         home = Loaded()
         review = Loaded()
         verbs = Loaded()
+        clearedAt = asked
         changes += 1
+    }
+
+    // Fetches a page into its slot.
+    func load<T: Decodable>(_ slot: ReferenceWritableKeyPath<AppModel, Loaded<T>>, _ path: String) async {
+        await load(slot) { try await API.shared.get(path) }
+    }
+
+    func load<T>(_ slot: ReferenceWritableKeyPath<AppModel, Loaded<T>>, from fetch: () async throws -> T) async {
+        asked += 1
+        let mine = asked
+        func late() -> Bool { mine <= clearedAt || mine < shown[slot] ?? 0 }
+        do {
+            let value = try await fetch()
+            guard !late() else { return }
+            shown[slot] = mine
+            withAnimation(.smooth) { self[keyPath: slot] = Loaded(value: value) }
+        } catch where error.isCancellation {
+        } catch {
+            guard !late() else { return }
+            handle(error)
+            self[keyPath: slot].error = error.text
+        }
     }
 
     func practiced() { changes += 1 }
@@ -115,11 +158,11 @@ final class AppModel {
     func change(_ change: Change) async throws {
         do {
             try await API.shared.call("PATCH", "/api/v1/me", change)
-            await refresh()
         } catch {
             handle(error)
             throw error
         }
+        try await reloadSaved()
     }
 
     func openStep(_ id: String) {

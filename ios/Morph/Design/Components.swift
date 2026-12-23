@@ -385,17 +385,3 @@ struct Loading<T, Content: View>: View {
         else { Dripping() }
     }
 }
-
-extension AppModel {
-    // Fetches a page into its slot.
-    func load<T: Decodable>(_ slot: ReferenceWritableKeyPath<AppModel, Loaded<T>>, _ path: String) async {
-        do {
-            let value: T = try await API.shared.get(path)
-            withAnimation(.smooth) { self[keyPath: slot] = Loaded(value: value) }
-        } catch where error.isCancellation {
-        } catch {
-            handle(error)
-            self[keyPath: slot].error = error.text
-        }
-    }
-}
