@@ -102,7 +102,7 @@ struct SignInScreen: View {
             do {
                 try await API.shared.signIn(email: address, password: password)
                 focus = nil
-                await app.refresh()
+                try await app.reload()
             } catch {
                 complain(error.text)
             }

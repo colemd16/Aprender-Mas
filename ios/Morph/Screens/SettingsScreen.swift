@@ -64,7 +64,7 @@ struct SettingsScreen: View {
                 VStack(alignment: .leading, spacing: 10) {
                     PhotosPicker(app.me?.avatarUrl == nil ? tr("Add a photo", "Agregar una foto") : tr("Change photo", "Cambiar foto"), selection: $photo, matching: .images)
                     if app.me?.avatarUrl != nil {
-                        Button(tr("Remove", "Quitar"), role: .destructive) { attempt { try await API.shared.delete("/api/v1/me/avatar"); await app.refresh() } }
+                        Button(tr("Remove", "Quitar"), role: .destructive) { attempt { try await API.shared.delete("/api/v1/me/avatar"); try await app.reloadSaved() } }
                     }
                 }
                 .buttonStyle(.borderless)
@@ -136,7 +136,7 @@ struct SettingsScreen: View {
                 throw APIError.message(tr("That photo couldn't be read. Try another one.", "No se pudo leer esa foto. Prueba con otra."))
             }
             try await API.shared.upload(jpeg: jpeg, to: "/api/v1/me/avatar")
-            await app.refresh()
+            try await app.reloadSaved()
         }
     }
 }

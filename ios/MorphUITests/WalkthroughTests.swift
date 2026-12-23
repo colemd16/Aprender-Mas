@@ -47,7 +47,7 @@ final class WalkthroughTests: XCTestCase {
             password.tap()
             password.typeText("secret\n")
         }
-        see(tab("Journey"))
+        see(tab("Journey"), 30)
     }
 
     func test1SignIn() {
@@ -63,6 +63,18 @@ final class WalkthroughTests: XCTestCase {
         see(text("don't match"))
         sleep(1) // the form shakes first
         shot("02-sign-in-wrong")
+        // Signed in, but nothing loads after it: that has to be said too.
+        let password = app.secureTextFields.firstMatch
+        password.tap()
+        password.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 8) + "broken\n")
+        see(text("having trouble"))
+        password.tap()
+        password.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 8) + "secret\n")
+        see(tab("Journey"), 30)
+        // Still signed in the next time it opens. (Needs a signed build: without one there's no Keychain.)
+        app.terminate()
+        app.launch()
+        see(tab("Journey"), 30)
     }
 
     func test2Tabs() {
@@ -181,5 +193,12 @@ final class WalkthroughTests: XCTestCase {
         see(text("Haptics"))
         sleep(1)
         shot("24-settings")
+        // Saved, but the reload after it fails: both halves have to be said.
+        button("United States").tap()
+        see(button("Canada"))
+        button("Canada").tap()
+        see(text("That's saved"))
+        sleep(1)
+        shot("25-settings-saved")
     }
 }

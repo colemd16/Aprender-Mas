@@ -1,5 +1,6 @@
 // A stand-in server for the iPhone app: the real API's recorded answers, no database or
-// AI needed. Any email signs in with any password but "wrong".
+// AI needed. Any email signs in with any password but "wrong"; with "broken" the sign-in
+// works and everything after it fails.
 //   node ios/mock-server.mjs
 // then run the app (or its UI tests) with: -server http://localhost:4010
 import fs from "node:fs";
@@ -9,11 +10,12 @@ const fixture = (name) => JSON.parse(fs.readFileSync(new URL(`./MorphTests/Fixtu
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 const same = (word) => [...word].map((char) => ({ op: "same", char }));
 let answers = 0;
+let failNext = false; // picking Canada saves, but the reload after it fails
 
 const routes = [
   ["DELETE", /^\/api\/v1\/session$/, () => ({ ok: true })],
   ["GET", /^\/api\/v1\/(me|course|home|journey|review|verbs)$/, (_, [, name]) => fixture(name)],
-  ["PATCH", /^\/api\/v1\/me$/, () => ({ ok: true })],
+  ["PATCH", /^\/api\/v1\/me$/, (body) => ((failNext = body.code === "CA"), { ok: true })],
   ["GET", /^\/api\/v1\/steps\/[^/]+$/, () => fixture("step")],
   ["POST", /^\/api\/v1\/steps\/[^/]+\/practice$/, () => ((answers = 0), fixture("practice_sentences"))],
   // The first answer is corrected (after a wait, like the real grader), the rest are right.
@@ -45,9 +47,11 @@ http
 
     if (request.method === "POST" && path === "/api/v1/session") {
       if (body.password === "wrong") return json(422, { error: "That email and password don't match." });
-      return json(200, { ok: true }, { "set-cookie": "sb-mock-auth-token=signed-in; Path=/; Max-Age=86400" });
+      return json(200, { ok: true }, { "set-cookie": `sb-mock-auth-token=${body.password === "broken" ? "broken" : "signed-in"}; Path=/; Max-Age=86400` });
     }
     if (!request.headers.cookie?.includes("sb-mock-auth-token")) return json(401, { error: "Signed out.", code: "signed_out" });
+    if (request.headers.cookie.includes("sb-mock-auth-token=broken")) return json(500, { error: "Broken on purpose." });
+    if (failNext && path === "/api/v1/me" && request.method === "GET") return (failNext = false), json(500, { error: "Broken on purpose." });
     if (path === "/api/follow-up") {
       response.writeHead(200, { "content-type": "text/plain; charset=utf-8" });
       for (const word of "Because *son* is a form of *ser*, and professions always take *ser*. ¿Ves?".split(" ")) {

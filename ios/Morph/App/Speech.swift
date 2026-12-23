@@ -25,34 +25,51 @@ final class Voice {
 @MainActor @Observable
 final class Listener {
     private(set) var listening = false
+    private(set) var starting = false // asked to, but not hearing anything yet
     private(set) var level: CGFloat = 0 // how loud, 0…1
     private(set) var problem: String?
 
     @ObservationIgnored private let engine = AVAudioEngine()
     @ObservationIgnored private var request: SFSpeechAudioBufferRecognitionRequest?
     @ObservationIgnored private var task: SFSpeechRecognitionTask?
+    @ObservationIgnored private var attempt = 0 // goes up with every start and stop, so a start that's been overtaken knows
 
     func toggle(language: String, heard: @escaping (String) -> Void) {
-        if listening { stop() } else { Task { await start(language, heard) } }
+        if listening || starting { return stop() }
+        attempt += 1
+        starting = true
+        Task { [attempt] in await start(attempt, language, heard) }
     }
 
     func stop() {
+        attempt += 1
+        starting = false
         guard listening else { return }
+        listening = false
+        letGo()
+        Haptics.shared.play(HapticScore.off)
+    }
+
+    // Gives the microphone back, however far starting got.
+    private func letGo() {
         engine.stop()
         engine.inputNode.removeTap(onBus: 0)
         request?.endAudio()
         task?.finish()
         request = nil
         task = nil
-        listening = false
         level = 0
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
-        Haptics.shared.play(HapticScore.off)
     }
 
-    private func start(_ language: String, _ heard: @escaping (String) -> Void) async {
+    private func start(_ mine: Int, _ language: String, _ heard: @escaping (String) -> Void) async {
+        guard attempt == mine else { return }
         problem = nil
-        guard await Self.allowed() else {
+        let allowed = await Self.allowed()
+        // Stopped while the phone was asking. Nothing below waits, so nothing can get in between.
+        guard attempt == mine else { return }
+        starting = false
+        guard allowed else {
             problem = tr("Allow the microphone and speech recognition for Morph in the Settings app.", "Permite el micrófono y el reconocimiento de voz para Morph en Ajustes del iPhone.")
             return Haptics.shared.play(HapticScore.failed)
         }
@@ -87,8 +104,7 @@ final class Listener {
                 }
             }
         } catch {
-            engine.inputNode.removeTap(onBus: 0)
-            request = nil
+            letGo()
             problem = tr("Couldn't start listening.", "No se pudo empezar a escuchar.")
             Haptics.shared.play(HapticScore.failed)
         }

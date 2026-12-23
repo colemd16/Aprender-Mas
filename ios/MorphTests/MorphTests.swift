@@ -39,6 +39,55 @@ final class MorphTests: XCTestCase {
         XCTAssertEqual(again, challenge.options)
     }
 
+    // MARK: Pages that answer late
+
+    @MainActor func testALateAnswerDoesNotReplaceANewerOne() async throws {
+        let app = AppModel()
+        let old = try fixture(VerbList.self, "verbs")
+        let new = VerbList(verbs: [], started: 7, mastered: 0, answered: 0, correct: 0)
+        await app.load(\.verbs) {
+            await app.load(\.verbs) { new }
+            return old
+        }
+        XCTAssertEqual(app.verbs.value, new)
+    }
+
+    @MainActor func testALateFailureIsNotShownOverANewerPage() async throws {
+        let app = AppModel()
+        let new = try fixture(VerbList.self, "verbs")
+        await app.load(\.verbs) { () async throws -> VerbList in
+            await app.load(\.verbs) { new }
+            throw APIError.offline
+        }
+        XCTAssertEqual(app.verbs.value, new)
+        XCTAssertNil(app.verbs.error)
+    }
+
+    @MainActor func testClearedPagesStayCleared() async throws {
+        let app = AppModel()
+        let old = try fixture(VerbList.self, "verbs")
+        await app.load(\.verbs) {
+            app.handle(APIError.signedOut) // clears every page
+            return old
+        }
+        XCTAssertNil(app.verbs.value)
+        await app.load(\.verbs) { old }
+        XCTAssertEqual(app.verbs.value, old)
+    }
+
+    // MARK: Listening
+
+    @MainActor func testTappingAgainWhileStartingCancels() {
+        let listener = Listener()
+        listener.toggle(language: "es-MX") { _ in }
+        XCTAssertTrue(listener.starting)
+        listener.toggle(language: "es-MX") { _ in }
+        XCTAssertFalse(listener.starting || listener.listening)
+        listener.toggle(language: "es-MX") { _ in }
+        listener.stop() // leaving the screen
+        XCTAssertFalse(listener.starting || listener.listening)
+    }
+
     // MARK: The word changing
 
     private func apply(_ diff: [DiffOp]) -> (before: String, after: String) {
