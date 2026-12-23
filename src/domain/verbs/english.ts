@@ -1,4 +1,4 @@
-import type { Person } from "@/content/persons";
+import type { Person } from "@/courses/es_for_en/persons";
 
 // What a Spanish form means in English, built from the verb's English parts and the
 // tense: hablar · sub_imperfect · tú → "(if) you spoke". The verb data's own English is

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
-import { finishSession, moreQuestions, submitAnswer, type AnswerFeedback, type SessionSummary } from "@/app/practice/actions";
+import { finishSession, moreQuestions, submitAnswer, type AnswerFeedback, type SessionSummary } from "@/app/[lang]/practice/actions";
 import type { PracticeItem } from "@/data/practice";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
@@ -17,6 +17,10 @@ import { Explanation } from "./explanation";
 import { FollowUps } from "./follow-ups";
 import { Morph, morphDuration } from "./morph";
 import { SessionSummaryView } from "./session-summary";
+import { languageName, type LanguageCode } from "@/domain/languages";
+import { useLocale, useT } from "@/i18n/client";
+import { TARGET_VOICE } from "@/i18n/target";
+import { useTargetLanguage } from "@/i18n/target-context";
 import { useSpeech } from "./use-speech";
 
 type Feedback = Extract<AnswerFeedback, { ok: true }>;
@@ -37,9 +41,13 @@ export type SessionProps = {
   levelId: number | null;
   items: PracticeItem[];
   progress: { solid: number; total: number; needed: number } | null;
+  target: LanguageCode; // the language being practiced
 };
 
-export function PracticeSession({ sessionId, kind, stepId, stepTitle, levelId, items, progress: initialProgress }: SessionProps) {
+export function PracticeSession({ sessionId, kind, stepId, stepTitle, levelId, items, progress: initialProgress, target }: SessionProps) {
+  const t = useT();
+  const locale = useLocale();
+  const voice = TARGET_VOICE[target];
   const [queue, setQueue] = useState(items);
   const [index, setIndex] = useState(0);
   const [phase, setPhase] = useState<Phase>({ name: "answering" });
@@ -87,6 +95,7 @@ export function PracticeSession({ sessionId, kind, stepId, stepTitle, levelId, i
   const isLast = index >= queue.length - 1;
 
   const speech = useSpeech(
+    voice.speech,
     useCallback((text: string) => {
       setAnswer(text);
       setSpoken(true);
@@ -183,42 +192,42 @@ export function PracticeSession({ sessionId, kind, stepId, stepTitle, levelId, i
   // some back); otherwise it's how far through the set of questions.
   const toGo = untilComplete && progress ? progress.needed : null;
   const done = toGo !== null ? Math.min(1, Math.max(0, (startNeeded.current - toGo) / Math.max(1, startNeeded.current))) : answered / Math.max(1, queue.length);
-  const count = toGo !== null ? (toGo === 0 ? "done" : `${toGo} to go`) : `${Math.min(answered, queue.length)}/${queue.length}`;
-  const nextLabel = stepDone ? (stepDone.next ? "See summary" : "Finish step") : isLast && !untilComplete ? "See results" : "Next";
+  const count = toGo !== null ? (toGo === 0 ? t.practice.done : t.practice.toGo(toGo)) : `${Math.min(answered, queue.length)}/${queue.length}`;
+  const nextLabel = stepDone ? (stepDone.next ? t.practice.seeSummary : t.practice.finishStep) : isLast && !untilComplete ? t.practice.seeResults : t.common.next;
   const nextStep = stepDone?.next;
   const where =
     kind === "checkpoint" ? (
-      `Level ${levelId} checkpoint`
+      t.review.levelCheckpoint(levelId ?? 0)
     ) : (
-      <span lang="es" className="text-fg">
+      <span lang={target} className="text-fg">
         {stepTitle}
       </span>
     );
 
   return (
-    <div className="flex min-h-app flex-col bg-[radial-gradient(900px_420px_at_50%_36%,rgb(252_209_22/0.07),transparent_70%),radial-gradient(1000px_520px_at_85%_-10%,rgb(0_56_147/0.45),transparent_70%)]">
+    <div className="flex min-h-app flex-col">
       {/* Phones: one slim bar — end, how far through, how many. */}
-      <header className="sticky top-[calc(env(safe-area-inset-top)+3px)] z-40 flex items-center gap-2 bg-night/70 py-2 pr-4 pl-2 backdrop-blur-xl sm:hidden">
+      <header className="sticky top-[env(safe-area-inset-top)] z-40 flex items-center gap-2 bg-ground/70 py-2 pr-4 pl-2 backdrop-blur-xl sm:hidden">
         <button
           type="button"
           onClick={finish}
           disabled={busy}
-          aria-label="End session"
+          aria-label={t.practice.endSession}
           className="flex size-10 flex-none cursor-pointer items-center justify-center rounded-full text-fg-soft transition-[transform,color] duration-200 ease-spring active:scale-90 active:text-fg disabled:opacity-40"
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
         </button>
-        <ProgressBar value={done} label={toGo !== null ? "Progress toward finishing the step" : "Questions answered"} className="flex-1" />
+        <ProgressBar value={done} label={toGo !== null ? t.practice.progressToStep : t.practice.questionsAnswered} className="flex-1" />
         <span className="min-w-11 flex-none text-right font-mono text-xs text-fg-muted">{count}</span>
       </header>
 
       <header className="hidden flex-wrap items-center justify-between gap-4 px-8 py-5 sm:flex">
         <Wordmark />
-        <div className="flex items-center gap-2.5 rounded-full border border-white/[0.08] bg-white/[0.04] py-1.5 pr-3.5 pl-2 text-[13px] text-fg-soft">
+        <div className="flex items-center gap-2.5 rounded-full border border-ink/[0.08] bg-white/65 py-1.5 pr-3.5 pl-2 text-[13px] text-fg-soft">
           {progress ? (
-            <ProgressRing value={progress.total ? progress.solid / progress.total : 0} label={`${progress.solid} of ${progress.total} skills solid`} />
+            <ProgressRing value={progress.total ? progress.solid / progress.total : 0} label={t.common.skillsSolid(progress.solid, progress.total)} />
           ) : (
             <Dot className="text-accent" />
           )}
@@ -231,7 +240,7 @@ export function PracticeSession({ sessionId, kind, stepId, stepTitle, levelId, i
         </div>
         <div className="flex items-center gap-3">
           <span className="font-mono text-xs text-fg-muted">{count}</span>
-          <div className="h-1 w-24 overflow-hidden rounded-full bg-white/[0.08]">
+          <div className="h-1 w-24 overflow-hidden rounded-full bg-ink/[0.07]">
             <div className="h-full rounded-full bg-accent transition-[width] duration-500 ease-out-expo" style={{ width: `${done * 100}%` }} />
           </div>
           <Button variant="ghost" className="h-9 px-3 text-[13px] font-medium" onClick={finish} disabled={busy}>
@@ -253,7 +262,7 @@ export function PracticeSession({ sessionId, kind, stepId, stepTitle, levelId, i
                   value={progress.total ? progress.solid / progress.total : 0}
                   size={16}
                   stroke={3}
-                  label={`${progress.solid} of ${progress.total} skills solid`}
+                  label={t.common.skillsSolid(progress.solid, progress.total)}
                 />
               ) : (
                 <Dot className="text-accent" />
@@ -266,7 +275,7 @@ export function PracticeSession({ sessionId, kind, stepId, stepTitle, levelId, i
               )}
             </div>
 
-            <Prompt key={item.key} item={item} />
+            <Prompt key={item.key} item={item} target={target} />
 
             <div className={cn("glass relative rounded-[22px] sm:py-[22px] sm:pr-[22px] sm:pl-7", phase.name === "feedback" ? "p-4" : "py-2 pr-2 pl-4")}>
               {phase.name === "feedback" && (
@@ -276,7 +285,7 @@ export function PracticeSession({ sessionId, kind, stepId, stepTitle, levelId, i
                     corrected={phase.feedback.corrected}
                     className="text-[24px] leading-tight font-medium tracking-[-0.02em] sm:text-[40px]"
                   />
-                  <VerdictPill feedback={phase.feedback} />
+                  <VerdictPill feedback={phase.feedback} exact={voice.exact} />
                 </div>
               )}
               {/* Always mounted, so the answer box is never recreated: during feedback it's
@@ -292,13 +301,13 @@ export function PracticeSession({ sessionId, kind, stepId, stepTitle, levelId, i
                 }}
               >
                 <label htmlFor="answer" className="sr-only">
-                  Your answer in Spanish
+                  {t.practice.answerIn(languageName(target, locale))}
                 </label>
                 <textarea
                   id="answer"
                   ref={inputRef}
                   rows={1}
-                  lang="es"
+                  lang={target}
                   autoFocus
                   autoComplete="off"
                   autoCapitalize="none"
@@ -320,18 +329,18 @@ export function PracticeSession({ sessionId, kind, stepId, stepTitle, levelId, i
                   }}
                   readOnly={phase.name === "grading"}
                   tabIndex={phase.name === "feedback" ? -1 : undefined}
-                  placeholder={speech.listening ? "Escuchando…" : "Escribe en español…"}
+                  placeholder={speech.listening ? voice.listening : voice.typeHere}
                   className="block min-w-0 flex-1 resize-none overflow-hidden bg-transparent py-2 text-[22px] leading-[1.25] font-medium tracking-[-0.02em] text-fg outline-none placeholder:text-fg-faint sm:py-1.5 sm:text-[36px] sm:leading-[1.2]"
                 />
                 {phase.name !== "feedback" && speech.supported && (
                   <button
                     type="button"
                     onClick={speech.listening ? speech.stop : speech.start}
-                    aria-label={speech.listening ? "Stop listening" : "Speak your answer"}
+                    aria-label={speech.listening ? t.practice.stopListening : t.practice.speak}
                     aria-pressed={speech.listening}
                     className={cn(
                       "flex size-11 flex-none cursor-pointer items-center justify-center rounded-[14px] border transition-[transform,background] duration-200 ease-spring hover:-translate-y-px active:scale-[0.94] sm:size-[52px] sm:rounded-2xl",
-                      speech.listening ? "border-accent bg-accent/15 text-accent-bright animate-glow-pulse" : "border-white/10 bg-white/5 text-fg",
+                      speech.listening ? "border-accent bg-accent/15 text-accent-strong animate-glow-pulse" : "border-ink/10 bg-white/75 text-fg",
                     )}
                   >
                     <svg
@@ -353,13 +362,13 @@ export function PracticeSession({ sessionId, kind, stepId, stepTitle, levelId, i
                 {phase.name !== "feedback" && (
                   <button
                     type="submit"
-                    aria-label="Check answer"
+                    aria-label={t.practice.checkAnswer}
                     disabled={!answer.trim() || phase.name === "grading"}
-                    className="glow-accent inline-flex size-11 flex-none cursor-pointer items-center justify-center gap-2.5 rounded-[14px] bg-accent text-base font-semibold text-night transition-[transform,filter,opacity] duration-200 ease-spring hover:-translate-y-px hover:brightness-110 active:scale-[0.94] disabled:cursor-default disabled:opacity-40 disabled:shadow-none disabled:hover:translate-y-0 sm:h-[52px] sm:w-auto sm:rounded-2xl sm:px-6 sm:disabled:opacity-60"
+                    className="glow-accent inline-flex size-11 flex-none cursor-pointer items-center justify-center gap-2.5 rounded-[14px] bg-accent text-base font-semibold text-white transition-[transform,filter,opacity] duration-200 ease-spring hover:-translate-y-px hover:brightness-110 active:scale-[0.94] disabled:cursor-default disabled:opacity-40 disabled:shadow-none disabled:hover:translate-y-0 sm:h-[52px] sm:w-auto sm:rounded-2xl sm:px-6 sm:disabled:opacity-60"
                   >
                     {phase.name === "grading" ? (
                       <>
-                        <Spinner /> <span className="hidden sm:inline">Checking</span>
+                        <Spinner /> <span className="hidden sm:inline">{t.practice.checking}</span>
                       </>
                     ) : (
                       <>
@@ -377,8 +386,8 @@ export function PracticeSession({ sessionId, kind, stepId, stepTitle, levelId, i
                         >
                           <path d="M12 19V5M5 12l7-7 7 7" />
                         </svg>
-                        <span className="hidden sm:inline">Check</span>
-                        <kbd className="hidden rounded-md bg-night/15 px-1.5 py-0.5 font-mono text-xs sm:inline">↵</kbd>
+                        <span className="hidden sm:inline">{t.practice.check}</span>
+                        <kbd className="hidden rounded-md bg-white/20 px-1.5 py-0.5 font-mono text-xs sm:inline">↵</kbd>
                       </>
                     )}
                   </button>
@@ -410,27 +419,29 @@ export function PracticeSession({ sessionId, kind, stepId, stepTitle, levelId, i
       </main>
 
       <footer className="hidden justify-center gap-6 px-8 pt-4 pb-6 font-mono text-xs text-fg-subtle sm:flex">
-        <span>↵ check</span>
-        <span>↵ next</span>
-        {speech.supported && <span>mic to speak</span>}
+        <span>{t.practice.keyCheck}</span>
+        <span>{t.practice.keyNext}</span>
+        {speech.supported && <span>{t.practice.keyMic}</span>}
       </footer>
     </div>
   );
 }
 
-function Prompt({ item }: { item: PracticeItem }) {
+function Prompt({ item, target }: { item: PracticeItem; target: LanguageCode }) {
+  const t = useT();
+  const locale = useLocale();
   if (item.kind === "form") {
     return (
       <div className="flex animate-rise flex-col items-start gap-3 sm:gap-4">
         <div className="flex flex-wrap gap-2">
           <Pill tone="accent">{item.tense}</Pill>
           <Pill>
-            <span lang="es">{item.person}</span>
+            <span lang={target}>{item.person}</span>
           </Pill>
         </div>
-        <h1 className="m-0 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[40px] leading-none font-semibold tracking-[-0.04em] sm:gap-x-4 sm:text-[64px]">
-          <span lang="es">{item.infinitive}</span>
-          <span className="text-base font-normal tracking-normal text-fg-muted sm:text-xl">{item.verbEnglish}</span>
+        <h1 className="m-0 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[40px] leading-none font-extrabold tracking-[-0.045em] sm:gap-x-4 sm:text-[64px]">
+          <span lang={target}>{item.infinitive}</span>
+          <span className="text-base font-normal tracking-normal text-fg-muted sm:text-xl">{item.gloss}</span>
         </h1>
       </div>
     );
@@ -438,13 +449,13 @@ function Prompt({ item }: { item: PracticeItem }) {
   const hints = Object.entries(item.hints);
   return (
     <div className="flex animate-rise flex-col items-start gap-3 sm:gap-4">
-      <Pill>Say it in Spanish</Pill>
-      <h1 className="m-0 text-[26px] leading-[1.15] font-semibold tracking-[-0.03em] sm:text-[52px] sm:leading-[1.1] sm:tracking-[-0.035em]">{item.prompt}</h1>
+      <Pill>{t.practice.sayIt(languageName(target, locale))}</Pill>
+      <h1 className="m-0 text-[26px] leading-[1.15] font-extrabold tracking-[-0.035em] sm:text-[52px] sm:leading-[1.1] sm:tracking-[-0.035em]">{item.prompt}</h1>
       {hints.length > 0 && (
         <p className="m-0 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[13px] text-fg-muted">
           {hints.map(([en, es]) => (
             <span key={en}>
-              {en} = <span lang="es">{es}</span>
+              {en} = <span lang={target}>{es}</span>
             </span>
           ))}
         </p>
@@ -453,19 +464,20 @@ function Prompt({ item }: { item: PracticeItem }) {
   );
 }
 
-function VerdictPill({ feedback }: { feedback: Feedback }) {
+function VerdictPill({ feedback, exact }: { feedback: Feedback; exact: string }) {
+  const t = useT();
   const fixes = feedback.errors.filter((e) => e.counts).length;
   const delay = { animationDelay: `${morphDuration(feedback.diff)}ms` };
   if (feedback.verdict === "incorrect") {
     return (
       <span className="animate-pop rounded-full bg-bad/12 px-3.5 py-2 text-sm font-semibold text-bad" style={delay}>
-        {fixes === 1 ? "1 fix" : `${fixes} fixes`}
+        {t.practice.fixes(fixes)}
       </span>
     );
   }
   return (
     <span className="animate-pop rounded-full bg-ok/12 px-3.5 py-2 text-sm font-semibold text-ok" style={delay}>
-      {feedback.verdict === "correct" ? "¡Exacto!" : "Correct · note"}
+      {feedback.verdict === "correct" ? exact : t.practice.acceptable}
     </span>
   );
 }
@@ -485,6 +497,8 @@ function FeedbackDetails({
   onNext: () => void;
   nextStep: { title: string; checkpoint: boolean; onStart: () => void } | null; // once this answer finished the step
 }) {
+  const t = useT();
+  const lang = useTargetLanguage();
   const base = morphDuration(feedback.diff) + 120;
   const changed = feedback.diff.some((d) => d.op !== "same");
   return (
@@ -527,7 +541,8 @@ function FeedbackDetails({
         <div className="flex animate-pop flex-wrap gap-2" style={{ animationDelay: `${base + 200}ms` }}>
           {solidNotes.map((title) => (
             <Pill key={title} tone="ok">
-              ✓ <span lang="es">{title}</span> is solid
+              ✓ <span lang={lang}>{title}</span>
+              {t.practice.isSolid}
             </Pill>
           ))}
         </div>
@@ -538,8 +553,8 @@ function FeedbackDetails({
         <span className="animate-pop text-[13px] text-fg-muted" style={{ animationDelay: `${base + 150}ms` }}>
           {changed && (
             <>
-              You wrote{" "}
-              <span lang="es" className="text-fg-soft">
+              {t.practice.youWrote}{" "}
+              <span lang={lang} className="text-fg-soft">
                 {feedback.answer}
               </span>
             </>
@@ -548,17 +563,21 @@ function FeedbackDetails({
         <Dock style={{ animationDelay: `${base + 150}ms` }}>
           {nextStep && (
             <Button variant="primary" size="lg" autoFocus onClick={nextStep.onStart} className="w-full sm:order-last sm:w-auto">
-              {nextStep.checkpoint ? "Take the checkpoint" : "Start:"}{" "}
-              {!nextStep.checkpoint && (
-                <span lang="es" className="min-w-0 truncate">
-                  {nextStep.title}
-                </span>
-              )}{" "}
+              <span className="min-w-0 truncate">
+                {nextStep.checkpoint ? (
+                  t.practice.takeCheckpoint
+                ) : (
+                  <>
+                    {t.practice.startNext}
+                    <span lang={lang}>{nextStep.title}</span>
+                  </>
+                )}
+              </span>
               <span aria-hidden="true">→</span>
             </Button>
           )}
           <Button
-            variant={nextStep ? "secondary" : "light"}
+            variant={nextStep ? "secondary" : "ink"}
             size="lg"
             autoFocus={!nextStep}
             onClick={onNext}
@@ -568,7 +587,7 @@ function FeedbackDetails({
           >
             {loading ? (
               <>
-                <Spinner /> More questions
+                <Spinner /> {t.practice.moreQuestions}
               </>
             ) : (
               <>
@@ -584,20 +603,22 @@ function FeedbackDetails({
 
 // The answer that finished the step. Next wraps up the session.
 function StepComplete({ done }: { done: NonNullable<Feedback["stepCompleted"]> }) {
+  const t = useT();
+  const lang = useTargetLanguage();
   return (
     <section
       aria-live="polite"
       className="flex animate-pop flex-wrap items-center justify-between gap-4 rounded-[20px] border border-ok/30 bg-ok/[0.07] p-5 sm:px-[22px]"
     >
       <div className="flex flex-col gap-1">
-        <span className="font-mono text-xs tracking-[0.06em] text-ok">STEP COMPLETE</span>
-        <span lang="es" className="text-[22px] font-semibold tracking-[-0.02em]">
+        <span className="font-mono text-xs tracking-[0.06em] text-ok">{t.practice.stepComplete}</span>
+        <span lang={lang} className="text-[22px] font-semibold tracking-[-0.02em]">
           {done.title}
         </span>
         {done.next && (
           <span className="text-sm text-fg-muted">
-            Up next:{" "}
-            <span lang="es" className="text-fg-soft">
+            {t.practice.upNext}
+            <span lang={lang} className="text-fg-soft">
               {done.next.title}
             </span>
           </span>
@@ -608,12 +629,13 @@ function StepComplete({ done }: { done: NonNullable<Feedback["stepCompleted"]> }
 }
 
 function EmptySession() {
+  const t = useT();
   return (
     <div className="glass-subtle flex flex-col items-start gap-4 rounded-[22px] p-6 sm:p-8">
-      <h1 className="m-0 text-2xl font-semibold tracking-[-0.03em]">Nothing to practice here right now</h1>
-      <p className="m-0 text-fg-muted">There aren&apos;t any questions ready for this step yet.</p>
+      <h1 className="m-0 text-2xl font-extrabold tracking-[-0.035em]">{t.practice.emptyTitle}</h1>
+      <p className="m-0 text-fg-muted">{t.practice.emptyBody}</p>
       <Link href="/journey" className="text-accent">
-        Back to journey
+        {t.practice.backToJourney}
       </Link>
     </div>
   );

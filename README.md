@@ -1,6 +1,8 @@
-# Aprender Más
+# Morph
 
-A personal web app for becoming fluent in Spanish — grammar only, never vocabulary, and every answer typed or spoken (no multiple choice, no fill-in-the-blank). Latin American Spanish, tú-first, no vosotros.
+A web app for becoming fluent in a new language. The first course is Spanish for English speakers; English for Spanish speakers is next. Learners pick the language they speak, then the one they're learning (Settings adds more).
+
+The Spanish course is grammar only, never vocabulary, and every answer is typed or spoken (no multiple choice, no fill-in-the-blank). Latin American Spanish, tú-first, no vosotros.
 
 - **Journey** — 9 levels, 58 steps, from *ser y estar* to *si hubiera sabido, habría estado allí*.
 - **Practice** — single-form drills checked against the verb data, and full sentences graded by Claude Haiku. Corrections morph from your answer into the right one.
@@ -35,13 +37,22 @@ Next.js 16 (App Router, Cache Components) · Tailwind CSS 4 · Supabase (Postgre
 | `npm run db:generate` | Creates a migration after editing `src/db/schema.ts` |
 | `npm run db:seed` | Re-loads content after editing `src/content/` |
 
+## iPhone app
+
+`ios/` is a native SwiftUI app (iOS 18 and up). It uses this server: the same accounts and data, through the JSON API in `src/app/api/v1`.
+
+- **Run it:** open `ios/Morph.xcodeproj` in Xcode 16 or later, pick your team under Signing & Capabilities, choose your iPhone and press Run. The Taptic Engine only exists on a real phone, so the simulator is silent.
+- **Haptics:** every pattern is in `ios/Morph/Haptics/HapticScore.swift`. A correction's letters and taps are both played from `ios/Morph/Morph/MorphScore.swift`.
+- **Another server:** launch with `-server http://localhost:3000`. `node ios/mock-server.mjs` is a stand-in that needs no database (`-server http://localhost:4010`), used by the `MorphUITests` walkthrough.
+
 ## Layout
 
 ```
 src/content/   curriculum, concepts, error types, tenses — the course as code
 src/domain/    pure logic: conjugation, grading, learner model, planner, generation
 src/data/      database reads and writes (always filtered by the signed-in user)
-src/app/       pages and server actions
+src/app/       pages, server actions and the iPhone app's API (api/v1)
+ios/           the iPhone app
 scripts/       seed, sentence generation and review, grading eval
 evals/         grading eval cases
 ```

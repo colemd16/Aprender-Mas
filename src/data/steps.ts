@@ -1,6 +1,7 @@
 import "server-only";
 import { and, asc, eq } from "drizzle-orm";
-import { LEVELS } from "@/content/curriculum";
+import { courseContent } from "@/courses";
+import { tenseName } from "@/courses/types";
 import { db } from "@/db";
 import { concepts, levels, skills, stepProgress, stepSkills, steps, tenses, verbForms } from "@/db/schema";
 import { buildFormTables } from "@/domain/curriculum/form-tables";
@@ -12,6 +13,7 @@ export async function getStepIntro(userId: string, stepId: string) {
   const [step] = await db
     .select({
       id: steps.id,
+      courseId: steps.courseId,
       title: steps.title,
       kind: steps.kind,
       position: steps.position,
@@ -22,13 +24,13 @@ export async function getStepIntro(userId: string, stepId: string) {
       explanation: concepts.explanation,
     })
     .from(steps)
-    .innerJoin(levels, eq(levels.id, steps.levelId))
+    .innerJoin(levels, and(eq(levels.courseId, steps.courseId), eq(levels.id, steps.levelId)))
     .leftJoin(concepts, eq(concepts.id, steps.conceptId))
     .where(eq(steps.id, stepId));
   if (!step) return null;
 
   const [allSteps, completedRows, skillRows, formRows] = await Promise.all([
-    db.select({ id: steps.id, levelId: steps.levelId, position: steps.position, title: steps.title, kind: steps.kind }).from(steps).orderBy(asc(steps.levelId), asc(steps.position)),
+    db.select({ id: steps.id, levelId: steps.levelId, position: steps.position, title: steps.title, kind: steps.kind }).from(steps).where(eq(steps.courseId, step.courseId)).orderBy(asc(steps.levelId), asc(steps.position)),
     db.select({ stepId: stepProgress.stepId }).from(stepProgress).where(and(eq(stepProgress.userId, userId), eq(stepProgress.status, "completed"))),
     db
       .select({ id: skills.id, kind: skills.kind, title: skills.title })
@@ -39,7 +41,8 @@ export async function getStepIntro(userId: string, stepId: string) {
       .select({
         infinitive: verbForms.infinitive,
         tenseId: verbForms.tenseId,
-        tenseName: tenses.nameEn,
+        nameEn: tenses.nameEn,
+        nameEs: tenses.nameEs,
         tenseExample: tenses.englishExample,
         mood: tenses.mood,
         tensePosition: tenses.position,
@@ -60,7 +63,8 @@ export async function getStepIntro(userId: string, stepId: string) {
 
   const completed = new Set(completedRows.map((r) => r.stepId));
   const levelSteps = allSteps.filter((s) => s.levelId === step.levelId);
-  const verbOrder = LEVELS.flatMap((l) => l.steps).find((s) => s.id === stepId)?.forms?.verbs ?? [];
+  const course = courseContent(step.courseId);
+  const verbOrder = course.levels.flatMap((l) => l.steps).find((s) => s.id === stepId)?.forms?.verbs ?? [];
 
   return {
     ...step,
@@ -70,6 +74,10 @@ export async function getStepIntro(userId: string, stepId: string) {
     levelSteps: levelSteps.filter((s) => s.kind === "learn").map((s) => s.title),
     formSkillCount: skillRows.filter((s) => s.kind === "form").length,
     usageSkills: skillRows.filter((s) => s.kind === "usage").map((s) => s.title),
-    tables: buildFormTables(formRows, verbOrder),
+    tables: buildFormTables(
+      formRows.map(({ nameEn, nameEs, ...r }) => ({ ...r, tenseName: tenseName({ nameEn, nameEs }, course.from) })),
+      verbOrder,
+      course,
+    ),
   };
 }

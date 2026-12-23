@@ -1,16 +1,17 @@
 import "server-only";
 import { and, asc, eq } from "drizzle-orm";
-import { ERROR_TYPES } from "@/content/error-types";
+import { errorTypeName } from "@/courses";
 import { db } from "@/db";
-import { attemptErrors, attemptFollowUps, attempts, exercises } from "@/db/schema";
+import { attemptErrors, attemptFollowUps, attempts, exercises, sessions } from "@/db/schema";
 import type { AttemptContext, FollowUp } from "@/domain/tutor/follow-up";
 
 // `userId` must come from getCurrentUser(): this connection bypasses RLS, so these
 // filters are the protection.
 
-const ERROR_NAMES = new Map(ERROR_TYPES.map((e) => [e.id, e.name]));
-
-export async function getAttemptForFollowUp(userId: string, attemptId: string): Promise<{ context: AttemptContext; history: FollowUp[] } | null> {
+export async function getAttemptForFollowUp(
+  userId: string,
+  attemptId: string,
+): Promise<{ courseId: string; context: AttemptContext; history: FollowUp[] } | null> {
   if (!/^[0-9a-f-]{36}$/i.test(attemptId)) return null;
   const [attempt] = await db
     .select({
@@ -20,8 +21,10 @@ export async function getAttemptForFollowUp(userId: string, attemptId: string): 
       verdict: attempts.verdict,
       tip: attempts.tip,
       references: exercises.references,
+      courseId: sessions.courseId,
     })
     .from(attempts)
+    .innerJoin(sessions, eq(sessions.id, attempts.sessionId))
     .leftJoin(exercises, eq(exercises.id, attempts.exerciseId))
     .where(and(eq(attempts.id, attemptId), eq(attempts.userId, userId)));
   if (!attempt) return null;
@@ -36,6 +39,7 @@ export async function getAttemptForFollowUp(userId: string, attemptId: string): 
   ]);
 
   return {
+    courseId: attempt.courseId,
     context: {
       prompt: attempt.prompt,
       answer: attempt.answer,
@@ -43,7 +47,7 @@ export async function getAttemptForFollowUp(userId: string, attemptId: string): 
       verdict: attempt.verdict,
       tip: attempt.tip,
       references: attempt.references ?? [],
-      errors: errors.map((e) => ({ name: ERROR_NAMES.get(e.errorTypeId) ?? e.errorTypeId, wrong: e.wrong, right: e.right, explanation: e.explanation, counts: e.counts })),
+      errors: errors.map((e) => ({ name: errorTypeName(attempt.courseId, e.errorTypeId), wrong: e.wrong, right: e.right, explanation: e.explanation, counts: e.counts })),
     },
     history,
   };

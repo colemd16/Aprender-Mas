@@ -1,0 +1,1 @@
+{"ok":true,"verdict":"incorrect","answer":"zoy","corrected":"son","diff":[{"op":"delete","char":"z"},{"op":"insert","char":"s"},{"op":"same","char":"o"},{"op":"delete","char":"y"},{"op":"insert","char":"n"}],"note":{"label":"Irregular form","explanation":"The present ellos / ellas / ustedes form of ser is *son*."},"correct":0,"tenseLevelUp":null,"verbLevelUp":null}

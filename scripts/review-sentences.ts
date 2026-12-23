@@ -8,6 +8,7 @@ import { config } from "dotenv";
 config({ path: ".env.local", quiet: true });
 
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { courseContent } from "../src/courses";
 import { gradeSentence } from "../src/domain/grading/sentence/grade";
 import { anthropic, GRADING_MODEL } from "../src/lib/anthropic";
 
@@ -18,10 +19,9 @@ async function main() {
   const { db, client } = await import("../src/db");
   const s = await import("../src/db/schema");
   const { getAccentLexicon } = await import("../src/data/lexicon");
-  const lexicon = await getAccentLexicon();
 
   const pending = await db
-    .select({ id: s.exercises.id, prompt: s.exercises.prompt, references: s.exercises.references, hints: s.exercises.hints })
+    .select({ id: s.exercises.id, courseId: s.exercises.courseId, prompt: s.exercises.prompt, references: s.exercises.references, hints: s.exercises.hints })
     .from(s.exercises)
     .where(and(isNull(s.exercises.reviewedAt), isNull(s.exercises.retiredAt)));
   const links = pending.length
@@ -44,7 +44,9 @@ async function main() {
       for (let e = queue.shift(); e; e = queue.shift()) {
         const exercise = { prompt: e.prompt, references: [], hints: e.hints, skills: links.filter((l) => l.exerciseId === e.id).map(({ id, title }) => ({ id, title })) };
         try {
-          const result = await gradeSentence(exercise, e.references[0], { client: anthropic(), model: GRADING_MODEL, lexicon });
+          const course = courseContent(e.courseId);
+          const lexicon = await getAccentLexicon(course.to);
+          const result = await gradeSentence(exercise, e.references[0], { course, client: anthropic(), model: GRADING_MODEL, lexicon });
           const u = result.usage;
           if (u) cost += (u.inputTokens * 0.1 + u.cacheReadTokens * 0.01 + u.cacheWriteTokens * 0.125 + u.outputTokens * 0.5) / 1e6;
 

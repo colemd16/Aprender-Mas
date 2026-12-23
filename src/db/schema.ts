@@ -48,12 +48,18 @@ export const verdictEnum = pgEnum("verdict", ["correct", "acceptable", "incorrec
 export const graderEnum = pgEnum("grader", ["engine", "model"]);
 
 // ─── Shared content ──────────────────────────────────────────────────────────
-// Written in src/content/, loaded by scripts/seed.ts.
+// Written in src/content/, loaded by scripts/seed.ts. Content belongs to a course (the
+// journey: levels, steps, skills, concepts, error types, exercises: `course_id`, from
+// COURSES in src/domain/languages.ts) or to a language (verbs and tenses: `language`).
+
+const courseId = () => text("course_id").notNull();
+const language = () => text("language").notNull();
 
 export const tenses = pgTable(
   "tenses",
   {
     id: text("id").primaryKey(),
+    language: language(),
     mood: moodEnum("mood").notNull(),
     kind: tenseKindEnum("kind").notNull(),
     nameEs: text("name_es").notNull(),
@@ -69,6 +75,7 @@ export const verbs = pgTable(
   "verbs",
   {
     infinitive: text("infinitive").primaryKey(),
+    language: language(),
     english: text("english").notNull(),
     gerund: text("gerund").notNull(),
     gerundEnglish: text("gerund_english").notNull(),
@@ -106,6 +113,7 @@ export const concepts = pgTable(
   "concepts",
   {
     id: text("id").primaryKey(),
+    courseId: courseId(),
     title: text("title").notNull(),
     summary: text("summary").notNull(),
     explanation: text("explanation").notNull(),
@@ -113,16 +121,18 @@ export const concepts = pgTable(
   () => [readableBySignedInUsers()],
 );
 
+// Ids repeat across courses (every course has a "wrong_tense"), so the key is both.
 export const errorTypes = pgTable(
   "error_types",
   {
-    id: text("id").primaryKey(),
+    courseId: courseId(),
+    id: text("id").notNull(),
     name: text("name").notNull(),
     description: text("description").notNull(),
     conceptId: text("concept_id").references(() => concepts.id),
     countsAsError: boolean("counts_as_error").notNull(),
   },
-  () => [readableBySignedInUsers()],
+  (t) => [primaryKey({ columns: [t.courseId, t.id] }), readableBySignedInUsers()],
 );
 
 // Form skills point at an exact verb form; usage skills point at a concept.
@@ -130,6 +140,7 @@ export const skills = pgTable(
   "skills",
   {
     id: text("id").primaryKey(),
+    courseId: courseId(),
     kind: skillKindEnum("kind").notNull(),
     title: text("title").notNull(),
     conceptId: text("concept_id").references(() => concepts.id),
@@ -151,26 +162,31 @@ export const skills = pgTable(
 export const levels = pgTable(
   "levels",
   {
-    id: integer("id").primaryKey(), // the level number
+    courseId: courseId(),
+    id: integer("id").notNull(), // the level number, within its course
     title: text("title").notNull(),
     summary: text("summary").notNull(),
   },
-  () => [readableBySignedInUsers()],
+  (t) => [primaryKey({ columns: [t.courseId, t.id] }), readableBySignedInUsers()],
 );
 
 export const steps = pgTable(
   "steps",
   {
     id: text("id").primaryKey(),
-    levelId: integer("level_id")
-      .notNull()
-      .references(() => levels.id),
+    courseId: courseId(),
+    levelId: integer("level_id").notNull(),
     position: integer("position").notNull(),
     title: text("title").notNull(),
     kind: stepKindEnum("kind").notNull(),
     conceptId: text("concept_id").references(() => concepts.id),
   },
-  (t) => [unique().on(t.levelId, t.position), readableBySignedInUsers()],
+  (t) => [
+    foreignKey({ name: "steps_level_fk", columns: [t.courseId, t.levelId], foreignColumns: [levels.courseId, levels.id] }),
+    unique().on(t.courseId, t.levelId, t.position),
+    index("steps_by_course").on(t.courseId),
+    readableBySignedInUsers(),
+  ],
 );
 
 // The skills a learn step introduces. Checkpoints draw from their whole level instead.
@@ -194,6 +210,7 @@ export const exercises = pgTable(
   "exercises",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    courseId: courseId(),
     stepId: text("step_id").references(() => steps.id), // the step it was written for
     prompt: text("prompt").notNull(),
     references: text("references").array().notNull(),
@@ -234,6 +251,17 @@ export const profiles = pgTable(
     displayName: text("display_name"),
     accentMode: accentModeEnum("accent_mode").notNull().default("warn"),
     timezone: text("timezone"),
+    // The language the person speaks (the app explains things in it), the ones they're
+    // learning, and the one they're practicing now. Codes from src/domain/languages.ts;
+    // null until they pick, on their first visit.
+    nativeLanguage: text("native_language"),
+    languages: text("languages").array().notNull().default(sql`'{}'::text[]`),
+    activeLanguage: text("active_language"),
+    // Where they're from (ISO 3166-1 alpha-2), shown as its flag.
+    country: text("country"),
+    // Their profile photo: a public URL in the "avatars" storage bucket
+    // (drizzle/0011_avatars_bucket.sql), or null for the stock figure.
+    avatarUrl: text("avatar_url"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   () => [
@@ -308,6 +336,8 @@ export const sessions = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => profiles.id, { onDelete: "cascade" }),
+    // The course practiced: Review lists a course's sessions.
+    courseId: text("course_id").notNull(),
     kind: sessionKindEnum("kind").notNull(),
     stepId: text("step_id").references(() => steps.id),
     startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
@@ -375,9 +405,9 @@ export const attemptErrors = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     attemptId: uuid("attempt_id").notNull(),
     userId: uuid("user_id").notNull(),
-    errorTypeId: text("error_type_id")
-      .notNull()
-      .references(() => errorTypes.id),
+    // The course whose error catalog `error_type_id` is from.
+    courseId: text("course_id").notNull(),
+    errorTypeId: text("error_type_id").notNull(),
     skillId: text("skill_id").references(() => skills.id),
     wrong: text("wrong").notNull(),
     right: text("right").notNull(),
@@ -386,6 +416,7 @@ export const attemptErrors = pgTable(
   },
   (t) => [
     foreignKey({ name: "attempt_errors_attempt_fk", columns: [t.attemptId, t.userId], foreignColumns: [attempts.id, attempts.userId] }).onDelete("cascade"),
+    foreignKey({ name: "attempt_errors_error_type_fk", columns: [t.courseId, t.errorTypeId], foreignColumns: [errorTypes.courseId, errorTypes.id] }),
     index("attempt_errors_by_user").on(t.userId, t.errorTypeId),
     ownRowsOnly(),
   ],

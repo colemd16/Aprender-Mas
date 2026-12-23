@@ -1,14 +1,13 @@
 import "server-only";
 import { and, asc, eq, gte, inArray, isNull, lte, ne, notInArray, sql } from "drizzle-orm";
-import { PERSON_LABELS, IMPERATIVE_PERSON_LABELS, type Person } from "@/content/persons";
-import type { TenseId } from "@/content/tenses";
+import { courseContent } from "@/courses";
+import { tenseName, type Person } from "@/courses/types";
 import { db } from "@/db";
 import {
   attempts,
   exerciseFlags,
   exercises,
   exerciseSkills,
-  profiles,
   sessions,
   skills,
   skillStates,
@@ -37,33 +36,50 @@ import { answersToSolid } from "@/domain/learner/skill-state";
 // bypasses RLS, so these filters are the protection.
 
 export type PracticeItem =
-  | { key: string; kind: "form"; skillId: string; infinitive: string; verbEnglish: string; tense: string; tenseExample: string; person: string }
+  | { key: string; kind: "form"; skillId: string; infinitive: string; gloss: string; tense: string; tenseExample: string; person: string }
   | { key: string; kind: "sentence"; skillId: string; exerciseId: string; prompt: string; hints: Record<string, string> };
 
 const RECENT_DAYS = 7;
 
+// A course's steps, in no particular order (findActiveStep and stepState sort them).
+export function courseSteps(courseId: string, executor: Pick<typeof db, "select"> = db) {
+  return executor
+    .select({ id: steps.id, levelId: steps.levelId, position: steps.position, title: steps.title, kind: steps.kind })
+    .from(steps)
+    .where(eq(steps.courseId, courseId));
+}
+
 export async function getOwnedSession(userId: string, sessionId: string) {
   if (!/^[0-9a-f-]{36}$/i.test(sessionId)) return null;
   const [row] = await db
-    .select({ id: sessions.id, kind: sessions.kind, stepId: sessions.stepId, endedAt: sessions.endedAt, stepTitle: steps.title, levelId: steps.levelId })
+    .select({
+      id: sessions.id,
+      courseId: sessions.courseId,
+      kind: sessions.kind,
+      stepId: sessions.stepId,
+      endedAt: sessions.endedAt,
+      stepTitle: steps.title,
+      levelId: steps.levelId,
+    })
     .from(sessions)
     .leftJoin(steps, eq(steps.id, sessions.stepId))
     .where(and(eq(sessions.id, sessionId), eq(sessions.userId, userId)));
   return row ?? null;
 }
 
+// Whether a step can be practiced yet (reached in its course's order), and its kind.
 export async function canOpenStep(userId: string, stepId: string) {
-  const [allSteps, completed, [target]] = await Promise.all([
-    db.select({ id: steps.id, levelId: steps.levelId, position: steps.position }).from(steps),
+  const [target] = await db.select({ kind: steps.kind, courseId: steps.courseId }).from(steps).where(eq(steps.id, stepId));
+  if (!target) return null;
+  const [allSteps, completed] = await Promise.all([
+    courseSteps(target.courseId),
     db
       .select({ stepId: stepProgress.stepId })
       .from(stepProgress)
       .where(and(eq(stepProgress.userId, userId), eq(stepProgress.status, "completed"))),
-    db.select({ kind: steps.kind }).from(steps).where(eq(steps.id, stepId)),
   ]);
-  if (!target) return null;
   const state = stepState(allSteps, new Set(completed.map((c) => c.stepId)), stepId);
-  return state === "upcoming" ? null : { kind: target.kind };
+  return state === "upcoming" ? null : { kind: target.kind, courseId: target.courseId };
 }
 
 async function exercisesFor(userId: string, where: ReturnType<typeof and>, sessionId?: string) {
@@ -101,9 +117,9 @@ async function exercisesFor(userId: string, where: ReturnType<typeof and>, sessi
 // Steps the learner has reached: everything up to the active step (or the session's own
 // step, if that's further). Practice never uses grammar from beyond them — a sentence
 // written for a later step can share a skill (it uses *está*) but still teach ahead.
-async function reachedStepIds(userId: string, sessionStepId: string | null) {
+async function reachedStepIds(userId: string, courseId: string, sessionStepId: string | null) {
   const [allSteps, completed] = await Promise.all([
-    db.select({ id: steps.id, levelId: steps.levelId, position: steps.position }).from(steps),
+    courseSteps(courseId),
     db
       .select({ stepId: stepProgress.stepId })
       .from(stepProgress)
@@ -125,7 +141,7 @@ async function planFor(userId: string, session: NonNullable<Awaited<ReturnType<t
     const levelSteps = await db
       .select({ id: steps.id })
       .from(steps)
-      .where(and(eq(steps.levelId, session.levelId), eq(steps.kind, "learn")));
+      .where(and(eq(steps.courseId, session.courseId), eq(steps.levelId, session.levelId), eq(steps.kind, "learn")));
     const pool = await exercisesFor(
       userId,
       inArray(
@@ -146,7 +162,7 @@ async function planFor(userId: string, session: NonNullable<Awaited<ReturnType<t
     .where(eq(stepSkills.stepId, session.stepId ?? ""))
     .orderBy(asc(skills.id));
   const stepSkillIds = stepSkillRows.map((s) => s.id);
-  const reached = await reachedStepIds(userId, session.stepId);
+  const reached = await reachedStepIds(userId, session.courseId, session.stepId);
 
   const reviewRows = continuing
     ? []
@@ -187,6 +203,7 @@ export async function getSessionPlan(
   { continuing = false } = {},
 ): Promise<PracticeItem[]> {
   const plan = await planFor(userId, session, continuing);
+  const course = courseContent(session.courseId);
 
   const formSkillIds = plan.filter((p) => p.kind === "form").map((p) => p.skillId);
   const exerciseIds = plan.flatMap((p) => (p.kind === "sentence" ? [p.exerciseId] : []));
@@ -197,10 +214,11 @@ export async function getSessionPlan(
             id: skills.id,
             infinitive: skills.infinitive,
             person: skills.person,
-            tense: tenses.nameEn,
+            nameEn: tenses.nameEn,
+            nameEs: tenses.nameEs,
             mood: tenses.mood,
             example: tenses.englishExample,
-            verbEnglish: verbs.english,
+            gloss: verbs.english, // the verb's meaning, in the learner's language
           })
           .from(skills)
           .innerJoin(tenses, eq(tenses.id, skills.tenseId))
@@ -218,15 +236,15 @@ export async function getSessionPlan(
     if (p.kind === "form") {
       const f = forms.get(p.skillId);
       if (!f) return [];
-      const labels = f.mood === "imperative" ? IMPERATIVE_PERSON_LABELS : PERSON_LABELS;
+      const labels = f.mood === "imperative" ? course.imperativePersonLabels : course.personLabels;
       return [
         {
           key: `${i}`,
           kind: "form",
           skillId: p.skillId,
           infinitive: f.infinitive!,
-          verbEnglish: f.verbEnglish.split(/[;,]/)[0],
-          tense: f.tense,
+          gloss: f.gloss.split(/[;,]/)[0],
+          tense: tenseName(f, course.from),
           tenseExample: f.example,
           person: labels[f.person as Person],
         },
@@ -246,12 +264,12 @@ export async function loadFormExercise(skillId: string): Promise<FormExercise | 
   const all = await db.select().from(verbForms).where(eq(verbForms.infinitive, skill.infinitive));
   const expected = all.find((f) => f.tenseId === skill.tenseId && f.person === skill.person);
   if (!expected) return null;
-  const known = all.map((f) => ({ tenseId: f.tenseId as TenseId, person: f.person, form: f.form, alternates: f.alternates }));
+  const known = all.map((f) => ({ tenseId: f.tenseId, person: f.person, form: f.form, alternates: f.alternates }));
   return {
     skillId,
     infinitive: skill.infinitive,
     expected: {
-      tenseId: expected.tenseId as TenseId,
+      tenseId: expected.tenseId,
       person: expected.person,
       form: expected.form,
       alternates: expected.alternates,
@@ -274,11 +292,6 @@ export async function loadSentenceExercise(exerciseId: string): Promise<Sentence
     .innerJoin(skills, eq(skills.id, exerciseSkills.skillId))
     .where(eq(exerciseSkills.exerciseId, exerciseId));
   return { prompt: e.prompt, references: e.references, hints: e.hints, skills: linked };
-}
-
-export async function getAccentMode(userId: string) {
-  const [p] = await db.select({ accentMode: profiles.accentMode }).from(profiles).where(eq(profiles.id, userId));
-  return p?.accentMode ?? "warn";
 }
 
 // How far a step is from complete: skills solid, and correct answers still needed overall.
@@ -311,9 +324,9 @@ export async function getSkillTitles(skillIds: string[]) {
 // The step to move on to: the first one not yet completed.
 export type UpNext = { id: string; title: string; kind: "learn" | "checkpoint"; levelId: number; position: number };
 
-export async function getNextStep(userId: string): Promise<UpNext | null> {
+export async function getNextStep(userId: string, courseId: string): Promise<UpNext | null> {
   const [allSteps, done] = await Promise.all([
-    db.select({ id: steps.id, levelId: steps.levelId, position: steps.position, title: steps.title, kind: steps.kind }).from(steps),
+    courseSteps(courseId),
     db
       .select({ stepId: stepProgress.stepId })
       .from(stepProgress)

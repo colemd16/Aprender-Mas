@@ -1,5 +1,5 @@
-import type { Person } from "@/content/persons";
-import type { TenseId } from "@/content/tenses";
+import type { Person } from "@/courses/es_for_en/persons";
+import type { TenseId } from "@/courses/es_for_en/tenses";
 
 // What a verb's forms would be if it followed the regular -ar/-er/-ir patterns.
 // Comparing real forms against these is how a form gets flagged as irregular.

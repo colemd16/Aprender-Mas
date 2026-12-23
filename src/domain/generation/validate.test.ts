@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { ES_FOR_EN } from "@/courses/es_for_en";
 import { buildAccentLexicon } from "@/domain/grading/accents";
 import type { StepContext } from "./context";
 import { buildFormIndex, findForms } from "./form-index";
@@ -30,8 +31,8 @@ const ctx = (over: Partial<StepContext>): StepContext => ({
   taughtTenses: [{ id: "ind_present", name: "Present" }],
   ...over,
 });
-const deps = { forms, lexicon, tenseName: (id: string) => id };
-const candidate = (spanish: string, targets: string[] = ["form:ser:ind_present:1p"]): Candidate => ({ english: "x", spanish: [spanish], targets, hints: [] });
+const deps = { forms, lexicon, tenseName: (id: string) => id, pronouns: ES_FOR_EN.subjectPronouns };
+const candidate = (spanish: string, targets: string[] = ["form:ser:ind_present:1p"]): Candidate => ({ prompt: "x", answers: [spanish], targets, hints: [] });
 
 test("multi-word forms are matched as one", () => {
   assert.deepEqual(findForms("Mañana voy a estar en casa", forms).map((m) => m.text), ["voy a estar"]);

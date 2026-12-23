@@ -1,23 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { checkVerbAnswer, moreVerbCards, type VerbFeedback } from "@/app/verbs/actions";
-import { fillFrame, TENSE_GUIDES } from "@/content/tense-guides";
-import type { TenseId } from "@/content/tenses";
+import { checkVerbAnswer, moreVerbCards, type VerbFeedback } from "@/app/[lang]/verbs/actions";
+import { fillFrame, type VerbDrill } from "@/courses/types";
 import type { ChallengeOptions, VerbCard } from "@/data/verbs";
 import { Explanation } from "@/components/practice/explanation";
 import { Morph } from "@/components/practice/morph";
 import { ButtonLink } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { Dot, Pill } from "@/components/ui/pill";
-import { Sheet } from "@/components/ui/sheet";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { Spinner } from "@/components/ui/spinner";
 import { Wordmark } from "@/components/ui/wordmark";
-import { levelFor, nextLevel, VERB_LEVELS } from "@/domain/verbs/mastery";
-import { ChallengePicker, useChallengeChoice } from "./challenge-picker";
+import { levelFor, nextLevel } from "@/domain/verbs/mastery";
+import { useT } from "@/i18n/client";
+import { useTargetVoice } from "@/i18n/target-context";
+import { useVerbDrill } from "./drill-context";
 import { SentenceSheet } from "./sentence-sheet";
 import { InfoIcon, TenseInfo } from "./tense-guide";
 
@@ -29,26 +28,26 @@ const REFILL_AT = 5; // fetch more cards when this few are left
 
 const countKey = (c: { infinitive: string; tenseId: string }) => `${c.infinitive}|${c.tenseId}`;
 
-// A cue that calls for the card's tense, chosen steadily per card: "Si tú ___, todo sería distinto".
-// Some verbs' cards bring their own (haber: "Tú ya ___ comido").
-function frameFor(card: VerbCard) {
+// A cue that calls for the card's tense, chosen steadily per card: "Si tú ___, todo sería
+// distinto", "Yesterday she ___". Some verbs' cards bring their own (haber: "Tú ya ___ comido").
+function frameFor(drill: VerbDrill, card: VerbCard) {
   if (card.frame) return card.frame;
-  const frames = TENSE_GUIDES[card.tenseId]?.frames ?? [];
+  const frames = drill.guides[card.tenseId]?.frames ?? [];
   if (!frames.length) return null;
   const hash = [...card.key].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
   return fillFrame(frames[hash % frames.length], card.personLabel);
 }
 
-// Mastering one verb: every chosen tense must reach `at` right answers.
-type Goal = { at: number; name: string; tenses: { tenseId: string; nameEn: string; correct: number }[] };
+// Working toward a level: every picked verb, in every chosen tense, must reach `at` right answers.
+type Goal = { at: number; name: string; verbs: string[]; items: { infinitive: string; tenseId: string; name: string; correct: number }[] };
 
 // "she used to play / was playing" → "She used to play / was playing" ("(if) you spoke" stays).
 const headline = (meaning: string) => meaning.charAt(0).toUpperCase() + meaning.slice(1);
 
-function Frame({ text }: { text: string }) {
+function Frame({ text, lang }: { text: string; lang: string }) {
   const [before, after] = text.split("___");
   return (
-    <p lang="es" className="m-0 text-[17px] leading-snug text-fg-soft sm:text-xl">
+    <p lang={lang} className="m-0 text-[17px] leading-snug text-fg-soft sm:text-xl">
       {before}
       <span aria-label="blank" className="mx-0.5 inline-block w-14 translate-y-[3px] border-b-2 border-accent/70" />
       {after}
@@ -63,6 +62,8 @@ export function VerbChallenge({
   cards,
   title,
   backHref,
+  changeHref,
+  higherHref,
   taught,
   goal,
 }: {
@@ -70,20 +71,15 @@ export function VerbChallenge({
   cards: VerbCard[];
   title: string;
   backHref: string;
-  taught: TenseId[];
+  changeHref: string; // the setup flow, filled in with this challenge
+  higherHref: string | null; // the same goal, one level up
+  taught: string[];
   goal: Goal | null;
 }) {
-  const router = useRouter();
-  // The Change sheet starts from this challenge, not from what was last remembered.
-  const choice = useChallengeChoice({
-    mode: options.verb ? "verb" : "set",
-    verb: options.verb ?? null,
-    set: options.set,
-    tenses: options.tense ? [options.tense] : options.tenses,
-    goal: options.goal,
-  });
-  const [changing, setChanging] = useState(false);
-  const mixed = !options.verb;
+  const { verbs: t, common } = useT();
+  const drill = useVerbDrill();
+  const voice = useTargetVoice();
+  const levelName = (name: string) => t.levels[name] ?? name;
   const [queue, setQueue] = useState(cards);
   const [index, setIndex] = useState(0);
   const [input, setInput] = useState("");
@@ -93,14 +89,13 @@ export function VerbChallenge({
   const [counts, setCounts] = useState(
     () =>
       new Map([
-        ...(goal && options.verb ? goal.tenses.map((t) => [countKey({ infinitive: options.verb!, tenseId: t.tenseId }), t.correct] as const) : []),
+        ...(goal ? goal.items.map((t) => [countKey(t), t.correct] as const) : []),
         ...cards.map((c) => [countKey(c), c.correct] as const),
       ]),
   );
-  // Working toward a goal: how many of the chosen tenses have reached it.
-  const goalCount = (t: { tenseId: string; correct: number }, m = counts) =>
-    m.get(countKey({ infinitive: options.verb ?? "", tenseId: t.tenseId })) ?? t.correct;
-  const goalReached = (m = counts) => !!goal && goal.tenses.every((t) => goalCount(t, m) >= goal.at);
+  // Working toward a goal: how many verb-and-tense pairs have reached it.
+  const goalCount = (t: Goal["items"][number], m = counts) => m.get(countKey(t)) ?? t.correct;
+  const goalReached = (m = counts) => !!goal && goal.items.every((t) => goalCount(t, m) >= goal.at);
   const [finished, setFinished] = useState(() => goalReached());
   const [tally, setTally] = useState({ right: 0, answered: 0, run: 0 });
   const [toast, setToast] = useState<{ text: string; big: boolean; id: number } | null>(null);
@@ -167,7 +162,7 @@ export function VerbChallenge({
     startTransition(async () => {
       const res = await checkVerbAnswer({ infinitive: card.infinitive, tenseId: card.tenseId, person: card.person, impersonal: card.impersonal }, input).catch(() => null);
       if (!res || !res.ok) {
-        setError(res?.message ?? "Couldn't check that — try again.");
+        setError(res?.message ?? t.checkFailed);
         setPhase("answering");
         return;
       }
@@ -176,8 +171,8 @@ export function VerbChallenge({
       setLastAnswered({ card, form: res.corrected });
       setCounts((m) => new Map(m).set(countKey(card), res.correct));
       setTally((t) => ({ right: t.right + (right ? 1 : 0), answered: t.answered + 1, run: right ? t.run + 1 : 0 }));
-      if (res.verbLevelUp) setToast({ text: `${card.infinitive} is now ${res.verbLevelUp} in every tense`, big: true, id: Date.now() });
-      else if (res.tenseLevelUp) setToast({ text: `${card.infinitive} · ${card.tenseName}: ${res.tenseLevelUp}`, big: false, id: Date.now() });
+      if (res.verbLevelUp) setToast({ text: t.verbLevelUp(card.infinitive, levelName(res.verbLevelUp)), big: true, id: Date.now() });
+      else if (res.tenseLevelUp) setToast({ text: `${card.infinitive} · ${card.tenseName}: ${levelName(res.tenseLevelUp)}`, big: false, id: Date.now() });
       setPhase(right ? "right" : "wrong");
       if (!right) setInput("");
       // Right answers (without even a note to read) move on by themselves.
@@ -214,11 +209,11 @@ export function VerbChallenge({
   const refocus = (open: boolean) => !open && requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
 
   return (
-    <div className="flex min-h-app flex-col bg-[radial-gradient(900px_420px_at_50%_30%,rgb(122_162_255/0.08),transparent_70%),radial-gradient(1000px_520px_at_85%_-10%,rgb(0_56_147/0.45),transparent_70%)]">
-      <header className="sticky top-[calc(env(safe-area-inset-top)+3px)] z-40 flex items-center gap-2 bg-night/70 py-2 pr-4 pl-2 backdrop-blur-xl sm:static sm:gap-4 sm:bg-transparent sm:px-8 sm:py-5 sm:backdrop-blur-none">
+    <div className="flex min-h-app flex-col">
+      <header className="sticky top-[env(safe-area-inset-top)] z-40 flex items-center gap-2 bg-ground/70 py-2 pr-4 pl-2 backdrop-blur-xl sm:static sm:gap-4 sm:bg-transparent sm:px-8 sm:py-5 sm:backdrop-blur-none">
         <Link
           href={backHref}
-          aria-label="End challenge"
+          aria-label={t.endChallenge}
           className="flex size-10 flex-none items-center justify-center rounded-full text-fg-soft transition-[transform,color] duration-200 ease-spring active:scale-90 active:text-fg sm:hidden"
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
@@ -229,23 +224,22 @@ export function VerbChallenge({
           <Wordmark />
         </span>
         <span
-          lang="es"
-          className="min-w-0 flex-1 truncate text-[15px] font-semibold sm:flex-none sm:rounded-full sm:border sm:border-white/[0.08] sm:bg-white/[0.04] sm:px-3.5 sm:py-1.5 sm:text-[13px] sm:font-medium sm:text-fg-soft"
+          lang={drill.to}
+          className="min-w-0 flex-1 truncate text-[15px] font-semibold sm:flex-none sm:rounded-full sm:border sm:border-ink/[0.08] sm:bg-white/65 sm:px-3.5 sm:py-1.5 sm:text-[13px] sm:font-medium sm:text-fg-soft"
         >
           {title}
         </span>
         <span className="flex flex-none items-center gap-3 font-mono text-xs text-fg-muted sm:ml-auto">
-          {tally.run >= 3 && <span className="animate-pop text-accent">run {tally.run}</span>}
+          {tally.run >= 3 && <span className="animate-pop text-accent">{t.run(tally.run)}</span>}
           <span>
             <span className="text-ok">{tally.right}</span>/{tally.answered}
           </span>
         </span>
-        {(mixed || goal) && (
-          <button
-            type="button"
-            onClick={() => setChanging(true)}
-            aria-label="Change verbs and tenses"
-            className="-mr-2 flex size-10 flex-none cursor-pointer items-center justify-center rounded-full text-fg-soft transition-[transform,color] duration-200 ease-spring hover:text-fg active:scale-90 sm:mr-0 sm:h-9 sm:w-auto sm:rounded-xl sm:px-3 sm:text-sm"
+        {
+          <Link
+            href={changeHref}
+            aria-label={t.changeSetup}
+            className="-mr-2 flex size-10 flex-none items-center justify-center rounded-full text-fg-soft no-underline transition-[transform,color] duration-200 ease-spring hover:text-fg active:scale-90 sm:mr-0 sm:h-9 sm:w-auto sm:rounded-xl sm:px-3 sm:text-sm"
           >
             <svg
               width="19"
@@ -262,38 +256,14 @@ export function VerbChallenge({
               <circle cx="16" cy="7" r="2" />
               <circle cx="10" cy="17" r="2" />
             </svg>
-            <span className="hidden sm:inline">Change</span>
-          </button>
-        )}
+            <span className="hidden sm:inline">{t.change}</span>
+          </Link>
+        }
         <Link href={backHref} className="hidden text-sm text-fg-soft no-underline hover:text-fg sm:inline">
-          Done
+          {t.done}
         </Link>
       </header>
 
-      {(mixed || goal) && (
-        <Sheet
-          open={changing}
-          onClose={() => {
-            setChanging(false);
-            refocus(false);
-          }}
-          title={mixed ? "Verbs and tenses" : "Goal and tenses"}
-        >
-          <ChallengePicker choice={choice} taught={taught} />
-          <button
-            type="button"
-            disabled={!choice.href}
-            onClick={() => {
-              if (!choice.href) return;
-              setChanging(false);
-              router.replace(choice.href);
-            }}
-            className="glow-accent inline-flex h-[52px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-2xl bg-accent text-base font-semibold text-night transition-[transform,filter] duration-200 ease-spring hover:brightness-110 active:scale-[0.97]"
-          >
-            Shuffle with these <span aria-hidden="true">→</span>
-          </button>
-        </Sheet>
-      )}
 
       {toast && (
         <div
@@ -301,11 +271,11 @@ export function VerbChallenge({
           role="status"
           className={cn(
             "pointer-events-none fixed inset-x-4 top-[calc(env(safe-area-inset-top)+68px)] z-50 mx-auto flex max-w-[460px] animate-pop items-center justify-center gap-2.5 rounded-2xl px-4 py-3 text-center text-sm font-semibold",
-            toast.big ? "bg-ok text-night shadow-[0_0_40px_rgb(91_224_160/0.45)]" : "border border-accent/40 bg-night/90 text-accent-bright backdrop-blur-xl",
+            toast.big ? "bg-ok text-white shadow-[0_16px_36px_-10px_rgb(8_122_81/0.55)]" : "border border-accent/40 bg-ground/90 text-accent-strong backdrop-blur-xl",
           )}
         >
           <span aria-hidden="true">★</span>
-          <span lang="es">{toast.text}</span>
+          <span>{toast.text}</span>
         </div>
       )}
 
@@ -313,53 +283,53 @@ export function VerbChallenge({
         {goal && !finished && (
           <GoalStrip
             goal={goal}
-            reached={goal.tenses.filter((t) => goalCount(t) >= goal.at).length}
-            done={goal.tenses.reduce((n, t) => n + Math.min(goalCount(t), goal.at), 0)}
+            reached={goal.items.filter((t) => goalCount(t) >= goal.at).length}
+            done={goal.items.reduce((n, t) => n + Math.min(goalCount(t), goal.at), 0)}
           />
         )}
         {goal && finished ? (
-          <GoalReached verb={options.verb!} goal={goal} backHref={backHref} />
+          <GoalReached goal={goal} backHref={backHref} higherHref={higherHref} levelName={levelName} />
         ) : !card ? (
           <div className="glass-subtle flex flex-col items-start gap-4 rounded-[22px] p-6">
-            <h1 className="m-0 text-2xl font-semibold tracking-[-0.03em]">No cards for this challenge</h1>
+            <h1 className="m-0 text-2xl font-extrabold tracking-[-0.035em]">{t.noCards}</h1>
             <Link href="/verbs" className="text-accent">
-              Back to verbs
+              {t.backToVerbs}
             </Link>
           </div>
         ) : (
           <>
-            {/* What to say is the headline, in English: reading it and answering in Spanish is the
-                closest thing here to speaking. The verb, who it's about, the tense and a cue
-                back it up. */}
+            {/* What to say is the headline, in the learner's language: reading it and answering in
+                the other is the closest thing here to speaking. The verb, who it's about, the
+                tense and a cue back it up. */}
             <div key={card.key} className="flex animate-rise flex-col items-start gap-2.5 sm:gap-3.5">
               <h1 className="m-0 text-[32px] leading-[1.1] font-semibold tracking-[-0.035em] text-balance sm:text-[52px]">{headline(card.meaning)}</h1>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <span className="flex items-baseline gap-2">
-                  <span lang="es" className="text-[20px] font-semibold tracking-[-0.02em] text-accent-bright sm:text-2xl">
+                  <span lang={drill.to} className="text-[20px] font-semibold tracking-[-0.02em] text-accent-strong sm:text-2xl">
                     {card.infinitive}
                   </span>
-                  <span className="text-[14px] text-fg-muted sm:text-base">{card.english}</span>
+                  <span className="text-[14px] text-fg-muted sm:text-base">{card.gloss}</span>
                 </span>
                 <span className="flex flex-wrap gap-2">
                   {/* No-subject cards (hay, hubo) have no one to pick. */}
                   {card.personLabel && (
                     <Pill className="py-1">
-                      <span lang="es">{card.personLabel}</span>
+                      <span lang={drill.to}>{card.personLabel}</span>
                     </Pill>
                   )}
                   <TenseInfo
                     tenseIds={[card.tenseId]}
-                    title="When it's used"
+                    title={t.whenUsed}
                     meaning={card.meaning}
                     taught={taught}
                     onOpenChange={refocus}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.04] px-3 py-1 text-[13px] font-medium text-fg-soft transition-[transform,color,border-color] duration-200 ease-spring hover:border-white/20 hover:text-fg active:scale-95"
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-ink/[0.08] bg-white/65 px-3 py-1 text-[13px] font-medium text-fg-soft transition-[transform,color,border-color] duration-200 ease-spring hover:bg-white/85 hover:text-fg active:scale-95"
                   >
                     {card.tenseName} <InfoIcon />
                   </TenseInfo>
                 </span>
               </div>
-              {frameFor(card) && <Frame text={frameFor(card)!} />}
+              {frameFor(drill, card) && <Frame text={frameFor(drill, card)!} lang={drill.to} />}
             </div>
 
             <div className="relative">
@@ -372,7 +342,7 @@ export function VerbChallenge({
                 }}
               >
                 <label htmlFor="verb-answer" className="sr-only">
-                  {card.infinitive}, {card.tenseName}, {card.personLabel || "no subject"}
+                  {card.infinitive}, {card.tenseName}, {card.personLabel || t.noSubject}
                 </label>
                 <input
                   id="verb-answer"
@@ -381,23 +351,23 @@ export function VerbChallenge({
                   // After a miss the box is free to retype the right form (not graded).
                   onChange={(e) => (phase === "answering" || phase === "wrong") && setInput(e.target.value)}
                   autoFocus
-                  lang="es"
+                  lang={drill.to}
                   autoComplete="off"
                   autoCapitalize="none"
                   autoCorrect="off"
                   spellCheck={false}
                   enterKeyHint={phase === "answering" ? "go" : "next"}
-                  placeholder="Conjuga…"
+                  placeholder={voice.conjugate}
                   className="h-12 min-w-0 flex-1 bg-transparent text-[24px] font-medium tracking-[-0.02em] text-fg outline-none placeholder:text-fg-faint sm:h-14 sm:text-[34px]"
                 />
                 <button
                   type="submit"
                   onPointerDown={keepFocus}
-                  aria-label={phase === "answering" || phase === "checking" ? "Check" : "Next"}
+                  aria-label={phase === "answering" || phase === "checking" ? t.check : common.next}
                   disabled={phase === "checking" || (phase === "answering" && !input.trim())}
                   className={cn(
                     "inline-flex size-11 flex-none cursor-pointer items-center justify-center rounded-[14px] font-semibold transition-[transform,filter,opacity,background] duration-200 ease-spring active:scale-[0.94] disabled:cursor-default disabled:opacity-40 sm:size-[52px] sm:rounded-2xl",
-                    phase === "wrong" || phase === "right" ? "bg-fg text-night" : "glow-accent bg-accent text-night",
+                    phase === "wrong" || phase === "right" ? "bg-fg text-white" : "glow-accent bg-accent text-white",
                   )}
                 >
                   {phase === "checking" ? (
@@ -426,7 +396,7 @@ export function VerbChallenge({
                   aria-hidden="true"
                   className={cn(
                     "pointer-events-none absolute inset-0 animate-pop rounded-[22px] ring-2",
-                    phase === "right" ? "shadow-[0_0_36px_rgb(91_224_160/0.3)] ring-ok/70" : "ring-bad/60",
+                    phase === "right" ? "shadow-[0_14px_32px_-12px_rgb(8_122_81/0.45)] ring-ok/70" : "ring-bad/60",
                   )}
                 />
               )}
@@ -436,7 +406,7 @@ export function VerbChallenge({
               <button
                 type="button"
                 onClick={() => setWriting(true)}
-                className="-mt-2 inline-flex cursor-pointer items-center gap-2 self-start rounded-full border border-white/12 bg-white/[0.03] px-3.5 py-2 text-[13px] text-fg-soft transition-[transform,color,border-color] duration-200 ease-spring hover:border-white/25 hover:text-fg active:scale-95 sm:-mt-3"
+                className="-mt-2 inline-flex cursor-pointer items-center gap-2 self-start rounded-full border border-ink/12 bg-white/55 px-3.5 py-2 text-[13px] text-fg-soft transition-[transform,color,border-color] duration-200 ease-spring hover:border-ink/25 hover:text-fg active:scale-95 sm:-mt-3"
               >
                 <svg
                   width="14"
@@ -452,11 +422,11 @@ export function VerbChallenge({
                   <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
                 </svg>
                 <span>
-                  Use{" "}
-                  <em lang="es" className="text-fg not-italic">
+                  {t.useInSentence[0]}{" "}
+                  <em lang={drill.to} className="text-fg not-italic">
                     {lastAnswered.form}
                   </em>{" "}
-                  in a sentence
+                  {t.useInSentence[1]}
                 </span>
               </button>
             )}
@@ -478,12 +448,12 @@ export function VerbChallenge({
                       className="text-[26px] leading-tight font-medium tracking-[-0.02em] sm:text-[34px]"
                     />
                   ) : (
-                    <span lang="es" className="text-[26px] leading-tight font-medium tracking-[-0.02em] text-ok sm:text-[34px]">
+                    <span lang={drill.to} className="text-[26px] leading-tight font-medium tracking-[-0.02em] text-ok sm:text-[34px]">
                       {feedback.corrected}
                     </span>
                   )}
                   <span className={cn("rounded-full px-3.5 py-2 text-sm font-semibold", phase === "right" ? "bg-ok/12 text-ok" : "bg-bad/12 text-bad")}>
-                    {phase === "right" ? (feedback.verdict === "correct" ? "¡Exacto!" : "Right · note") : "Not quite"}
+                    {phase === "right" ? (feedback.verdict === "correct" ? voice.exact : t.rightNote) : t.notQuite}
                   </span>
                 </div>
                 {feedback.note && (
@@ -495,24 +465,24 @@ export function VerbChallenge({
                     <Explanation text={feedback.note.explanation} />
                   </div>
                 )}
-                {phase === "wrong" && <p className="m-0 text-[13px] text-fg-muted">Type it once to lock it in, or press return to move on.</p>}
+                {phase === "wrong" && <p className="m-0 text-[13px] text-fg-muted">{t.lockIn}</p>}
               </div>
             )}
 
             <div className="flex flex-col gap-2">
               <div className="flex items-baseline justify-between gap-3 text-[13px]">
                 <span className="text-fg-muted">
-                  <span lang="es" className="text-fg-soft">
+                  <span lang={drill.to} className="text-fg-soft">
                     {card.infinitive}
                   </span>{" "}
                   · {card.tenseName}
                 </span>
                 <span className="font-mono text-xs text-fg-muted">
-                  {level ? <span className="text-accent">{level.name}</span> : "New"} · {count}
+                  {level ? <span className="text-accent">{levelName(level.name)}</span> : t.new} · {count}
                   {next ? `/${next.at}` : ""}
                 </span>
               </div>
-              <ProgressBar value={next ? count / next.at : 1} label={`${card.infinitive}, ${card.tenseName}: ${count} right`} />
+              <ProgressBar value={next ? count / next.at : 1} label={t.rightCount(card.infinitive, card.tenseName, count)} />
             </div>
           </>
         )}
@@ -534,51 +504,77 @@ export function VerbChallenge({
   );
 }
 
-// How far the verb is toward the goal across its chosen tenses.
+// How far the goal is along, across every verb and tense in it.
 function GoalStrip({ goal, reached, done }: { goal: Goal; reached: number; done: number }) {
+  const t = useT().verbs;
+  const total = goal.items.length;
+  const tenses = new Set(goal.items.map((i) => i.tenseId)).size;
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-baseline justify-between gap-3 text-[13px]">
         <span className="text-fg-muted">
-          Goal: <span className="text-fg-soft">{goal.name}</span> ({goal.at}) in {goal.tenses.length} tense{goal.tenses.length === 1 ? "" : "s"}
+          {t.goal}
+          <span className="font-bold text-fg-soft">{t.levels[goal.name] ?? goal.name}</span> ({goal.at}) · {t.goalScope(goal.verbs.length, tenses)}
         </span>
-        <span className="font-mono text-xs text-fg-muted">
-          <span className="text-ok">{reached}</span>/{goal.tenses.length} there
+        <span className="text-xs font-bold text-fg-muted">
+          <span className="text-ok">{reached}</span>/{total}
+          {t.there}
         </span>
       </div>
-      <ProgressBar value={done / (goal.at * goal.tenses.length)} label={`${reached} of ${goal.tenses.length} tenses at the goal`} />
+      <ProgressBar value={total ? done / (goal.at * total) : 0} label={t.atGoal(reached, total)} />
     </div>
   );
 }
 
-// Every chosen tense reached the goal.
-function GoalReached({ verb, goal, backHref }: { verb: string; goal: Goal; backHref: string }) {
-  const higher = VERB_LEVELS.find((l) => l.at > goal.at);
-  const tenses = goal.tenses.map((t) => t.tenseId).join(",");
+// Every picked verb reached the goal in every chosen tense.
+function GoalReached({ goal, backHref, higherHref, levelName }: { goal: Goal; backHref: string; higherHref: string | null; levelName: (name: string) => string }) {
+  const t = useT().verbs;
+  const lang = useVerbDrill().to;
+  const one = goal.verbs.length === 1 ? goal.verbs[0] : null;
+  const tenses = [...new Set(goal.items.map((i) => i.name))];
+  const level = levelName(goal.name);
   return (
     <section
       aria-live="polite"
-      className="flex animate-pop flex-col items-start gap-5 rounded-[24px] border border-ok/30 bg-ok/[0.07] p-6 shadow-[0_0_60px_rgb(91_224_160/0.12)] sm:p-8"
+      className="flex animate-pop flex-col items-start gap-5 rounded-[28px] border border-ok/30 bg-white/80 p-6 shadow-[0_22px_44px_-20px_rgb(8_122_81/0.35)] backdrop-blur-xl sm:p-8"
     >
-      <span className="font-mono text-xs tracking-[0.06em] text-ok">GOAL REACHED</span>
-      <h1 className="m-0 text-[34px] leading-[1.05] font-semibold tracking-[-0.04em] sm:text-[48px]">
-        <span lang="es">{verb}</span> is {goal.name}
+      <span className="text-[11px] font-extrabold tracking-[0.08em] text-ok">{t.goalReached}</span>
+      <h1 className="m-0 text-[34px] leading-[1.05] font-extrabold tracking-[-0.045em] sm:text-[48px]">
+        {one ? (
+          <>
+            <span lang={lang}>{one}</span>
+            {t.oneIs(level)}
+          </>
+        ) : (
+          t.allAre(goal.verbs.length, level)
+        )}
       </h1>
       <p className="m-0 text-[15px] leading-relaxed text-fg-soft">
-        {goal.at} or more right answers in {goal.tenses.length === 1 ? goal.tenses[0].nameEn.toLowerCase() : `all ${goal.tenses.length} tenses you chose`}.
-        ¡Bien hecho!
+        {t.goalBody(goal.at, tenses.length === 1 ? tenses[0].toLowerCase() : t.allChosen(tenses.length))}
+        {!one && (
+          <>
+            {t.forVerbs}
+            <span lang={lang}>{goal.verbs.join(", ")}</span>
+          </>
+        )}
+        {t.wellDone}
       </p>
       <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row">
-        {higher && (
-          <ButtonLink href={`/verbs/practice?verb=${encodeURIComponent(verb)}&tenses=${tenses}&goal=${higher.at}`} size="lg" className="w-full sm:w-auto">
-            Keep going → {higher.name} <span aria-hidden="true">→</span>
+        {higherHref && (
+          <ButtonLink href={higherHref} size="lg" className="w-full sm:w-auto">
+            {t.nextLevel} <span aria-hidden="true">→</span>
           </ButtonLink>
         )}
-        <ButtonLink href={backHref} variant="secondary" size="lg" className="w-full sm:w-auto">
-          Back to <span lang="es">{verb}</span>
-        </ButtonLink>
-        <ButtonLink href="/verbs" variant="secondary" size="lg" className="w-full sm:w-auto">
-          Pick another verb
+        {one && (
+          <ButtonLink href={backHref} variant="secondary" size="lg" className="w-full sm:w-auto">
+            <span>
+              {t.backTo}
+              <span lang={lang}>{one}</span>
+            </span>
+          </ButtonLink>
+        )}
+        <ButtonLink href="/verbs/start" variant="secondary" size="lg" className="w-full sm:w-auto">
+          {t.somethingElse}
         </ButtonLink>
       </div>
     </section>

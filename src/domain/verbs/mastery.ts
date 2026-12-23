@@ -1,4 +1,4 @@
-import type { Person } from "@/content/persons";
+import type { Person } from "@/courses/es_for_en/persons";
 
 // The verb challenge: correct answers for a verb in a tense earn levels. Repetition is the
 // point — a verb is mastered once every one of its tenses has 50 right.
@@ -10,6 +10,9 @@ export const VERB_LEVELS = [
   { at: 50, name: "Mastered" },
 ] as const;
 export const MASTERED = VERB_LEVELS[VERB_LEVELS.length - 1].at;
+
+// Goals track every verb in every chosen tense, so they're for a handful of verbs at a time.
+export const GOAL_MAX_VERBS = 10;
 
 export type VerbLevel = (typeof VERB_LEVELS)[number];
 

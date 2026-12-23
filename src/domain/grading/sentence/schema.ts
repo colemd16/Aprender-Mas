@@ -1,22 +1,24 @@
 import { z } from "zod";
-import { ERROR_TYPES } from "@/content/error-types";
+import type { CourseContent } from "@/courses/types";
 
-const errorTypeIds = ERROR_TYPES.map((e) => e.id) as [string, ...string[]];
+// The exact shape the model must answer in (enforced by structured outputs). Error
+// types are limited to the course's catalog.
+export function gradingOutput(course: Pick<CourseContent, "errorTypes">) {
+  const errorTypeIds = course.errorTypes.map((e) => e.id) as [string, ...string[]];
+  return z.object({
+    corrected: z.string(),
+    errors: z.array(
+      z.object({
+        type: z.enum(errorTypeIds),
+        wrong: z.string(),
+        right: z.string(),
+        explanation: z.string(),
+        skill_id: z.string().nullable(),
+      }),
+    ),
+    // A remark that isn't a mistake (style, a more common alternative). Never fails an answer.
+    tip: z.string().nullable(),
+  });
+}
 
-// The exact shape the model must answer in (enforced by structured outputs).
-export const GradingOutput = z.object({
-  corrected: z.string(),
-  errors: z.array(
-    z.object({
-      type: z.enum(errorTypeIds),
-      wrong: z.string(),
-      right: z.string(),
-      explanation: z.string(),
-      skill_id: z.string().nullable(),
-    }),
-  ),
-  // A remark that isn't a mistake (style, a more common alternative). Never fails an answer.
-  tip: z.string().nullable(),
-});
-
-export type GradingOutput = z.infer<typeof GradingOutput>;
+export type GradingOutput = z.infer<ReturnType<typeof gradingOutput>>;

@@ -1,5 +1,8 @@
+"use client";
+
 import type { DiffOp } from "@/domain/grading/diff";
 import { cn } from "@/components/ui/cn";
+import { useTargetLanguage } from "@/i18n/target-context";
 
 const STEP_MS = 100;
 const START_MS = 250;
@@ -40,8 +43,9 @@ function toWords(ops: DiffOp[]) {
 // The learner's answer turning into the corrected one, letter by letter. Screen
 // readers get the corrected sentence instead of the animation.
 export function Morph({ ops, corrected, className }: { ops: DiffOp[]; corrected: string; className?: string }) {
+  const lang = useTargetLanguage();
   return (
-    <p lang="es" aria-label={corrected} className={cn("m-0 min-w-0", className)}>
+    <p lang={lang} aria-label={corrected} className={cn("m-0 min-w-0", className)}>
       {toWords(ops).map((part, i) =>
         part.kind === "space" ? (
           <span key={i} aria-hidden="true">

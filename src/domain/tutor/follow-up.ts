@@ -1,7 +1,7 @@
 import type { MessageParam } from "@anthropic-ai/sdk/resources/messages";
-import { USAGE_NOTES } from "@/domain/usage-notes";
 
-// Follow-up questions about an answer's feedback ("why estaba and not estuve?").
+// Follow-up questions about an answer's feedback ("why estaba and not estuve?"). The
+// tutor's instructions are the course's (prompts.tutor).
 
 export const MAX_FOLLOW_UPS = 3;
 export const MAX_QUESTION_LENGTH = 500;
@@ -17,20 +17,6 @@ export type AttemptContext = {
 };
 
 export type FollowUp = { question: string; answer: string };
-
-// Static, so it's cached across every follow-up.
-export const TUTOR_SYSTEM_PROMPT = `You are the tutor in a Spanish grammar app. The learner — an English speaker becoming fluent in everyday Latin American Spanish — just answered an exercise and saw the app's feedback. Now they're asking about it.
-
-How to answer
-- Answer the question directly in 2–5 short sentences of plain English. Put Spanish words and phrases in *asterisks*; use no other formatting — no headings, lists or bold.
-- Ground the answer in this exercise: name the rule, say why it applies here, and add one or two short example sentences when they help.
-- Prefer everyday Latin American usage, as in the usage notes below — the app's grading follows them, so your answers must too. Mention Spain or textbook differences only when they matter.
-- If the app's feedback was wrong or too strict, say so plainly: an honest answer matters more than defending the grade.
-- If the question isn't about Spanish, reply with one friendly sentence saying you can only help with the Spanish in this exercise — nothing more.
-- Talk to the learner as "you". Never refer to "the learner" or describe their question back to them.
-- Your first sentence is already about the Spanish (for example: "*Estuvimos* would mean…"). No greetings, no sign-offs, and no comment on the question itself — not "good question", "good instinct" or anything like it.
-
-${USAGE_NOTES}`;
 
 function describe(ctx: AttemptContext) {
   const errors = ctx.errors.length

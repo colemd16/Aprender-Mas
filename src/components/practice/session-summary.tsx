@@ -1,4 +1,6 @@
-import { startPractice, type SessionSummary } from "@/app/practice/actions";
+"use client";
+
+import { startPractice, type SessionSummary } from "@/app/[lang]/practice/actions";
 import { ButtonLink } from "@/components/ui/button";
 import { Dock } from "@/components/ui/dock";
 import { ProgressRing } from "@/components/ui/progress-ring";
@@ -7,7 +9,9 @@ import { TopBar } from "@/components/ui/top-bar";
 import { Wordmark } from "@/components/ui/wordmark";
 import { SkillProgress } from "@/components/steps/skill-progress";
 import { CHECKPOINT_PASS } from "@/domain/progress/rules";
+import { useT } from "@/i18n/client";
 import { UpNextCard } from "./up-next-card";
+import { useTargetLanguage } from "@/i18n/target-context";
 
 type Props = {
   sessionId: string;
@@ -19,6 +23,9 @@ type Props = {
 };
 
 export function SessionSummaryView({ sessionId, summary, kind, stepId, stepTitle, levelId }: Props) {
+  const lang = useTargetLanguage();
+  const t = useT();
+  const pass = Math.round(CHECKPOINT_PASS * 100);
   const share = summary.answered ? summary.correct / summary.answered : 0;
   const toGo = summary.skills.reduce((n, s) => n + s.needed, 0);
   const { stepComplete, upNext } = summary;
@@ -29,7 +36,7 @@ export function SessionSummaryView({ sessionId, summary, kind, stepId, stepTitle
   const ring = upNext ? 120 : 168;
 
   return (
-    <div className="flex min-h-app flex-col bg-[radial-gradient(800px_420px_at_40%_40%,rgb(91_224_160/0.07),transparent_70%)]">
+    <div className="flex min-h-app flex-col">
       <TopBar>
         <Wordmark />
       </TopBar>
@@ -38,7 +45,7 @@ export function SessionSummaryView({ sessionId, summary, kind, stepId, stepTitle
           <div className="relative flex-none" style={{ width: ring, height: ring }}>
             <ProgressRing value={value} size={ring} stroke={upNext ? 10 : 12} color={ringColor} />
             <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <span className={upNext ? "text-[32px] font-semibold tracking-[-0.04em]" : "text-[44px] font-semibold tracking-[-0.04em]"}>
+              <span className={upNext ? "text-[32px] font-extrabold tracking-[-0.045em]" : "text-[44px] font-extrabold tracking-[-0.045em]"}>
                 {Math.round(value * 100)}%
               </span>
               <span className="font-mono text-xs text-fg-muted">
@@ -50,33 +57,31 @@ export function SessionSummaryView({ sessionId, summary, kind, stepId, stepTitle
             {cp ? (
               <>
                 <span className={`self-start rounded-full px-3 py-1.5 text-[13px] font-semibold ${cp.passed ? "bg-ok/12 text-ok" : "bg-note/12 text-note"}`}>
-                  {cp.passed ? "Checkpoint passed" : "Not yet"}
+                  {cp.passed ? t.summary.checkpointPassed : t.summary.notYet}
                 </span>
-                <h1 className="m-0 text-[32px] leading-[1.05] font-semibold tracking-[-0.04em] sm:text-[40px]">
-                  {cp.passed ? `Level ${levelId} complete` : `Level ${levelId} checkpoint`}
+                <h1 className="m-0 text-[32px] leading-[1.05] font-extrabold tracking-[-0.045em] sm:text-[40px]">
+                  {cp.passed ? t.summary.levelComplete(levelId ?? 0) : t.review.levelCheckpoint(levelId ?? 0)}
                 </h1>
                 <p className="m-0 text-fg-muted">
-                  {cp.passed
-                    ? `You needed ${Math.round(CHECKPOINT_PASS * 100)}%. Level ${(levelId ?? 0) + 1} is unlocked.`
-                    : `You need ${Math.round(CHECKPOINT_PASS * 100)}% to pass. Your misses are now in your reviews — practice them and try again.`}
+                  {cp.passed ? t.summary.passedBody(pass, (levelId ?? 0) + 1) : t.summary.failedBody(pass)}
                 </p>
               </>
             ) : (
               <>
                 <span className="self-start rounded-full bg-ok/12 px-3 py-1.5 text-[13px] font-semibold text-ok">
-                  {stepComplete ? "Step complete" : "Session done"}
+                  {stepComplete ? t.summary.stepComplete : t.summary.sessionDone}
                 </span>
-                <h1 lang="es" className="m-0 text-[32px] leading-[1.05] font-semibold tracking-[-0.04em] sm:text-[40px]">
+                <h1 lang={lang} className="m-0 text-[32px] leading-[1.05] font-extrabold tracking-[-0.045em] sm:text-[40px]">
                   {stepTitle}
                 </h1>
                 <p className="m-0 text-fg-muted">
                   {summary.answered === 0
-                    ? "No answers this time."
+                    ? t.summary.noAnswers
                     : stepComplete
-                      ? `Every skill in this step is solid. ${summary.correct} of ${summary.answered} right this session.`
+                      ? t.summary.allSolid(summary.correct, summary.answered)
                       : kind === "learn" && toGo > 0
-                        ? `${summary.correct} of ${summary.answered} right. Your progress is saved — ${toGo} more correct answer${toGo === 1 ? "" : "s"} to finish the step.`
-                        : `${summary.correct} of ${summary.answered} right. Everything you missed will come back in reviews.`}
+                        ? t.summary.saved(summary.correct, summary.answered, toGo)
+                        : t.summary.missedComeBack(summary.correct, summary.answered)}
                 </p>
               </>
             )}
@@ -92,25 +97,26 @@ export function SessionSummaryView({ sessionId, summary, kind, stepId, stepTitle
         <Dock className="[animation-delay:550ms] sm:flex-wrap sm:gap-3">
           {!upNext && (
             <ButtonLink href="/journey" variant="primary" size="lg" className="w-full sm:w-auto">
-              Back to journey <span aria-hidden="true">→</span>
+              {t.practice.backToJourney} <span aria-hidden="true">→</span>
             </ButtonLink>
           )}
           <div className="flex gap-2.5 sm:contents">
             {summary.answered > 0 && (
               <ButtonLink href={`/sessions/${sessionId}`} variant="secondary" size="lg" className="flex-1 sm:flex-none">
-                Review<span className="hidden min-[400px]:inline">&nbsp;answers</span>
+                {t.summary.reviewAnswers}
+                <span className="hidden min-[400px]:inline">{t.summary.reviewAnswersMore}</span>
               </ButtonLink>
             )}
             {upNext ? (
               <ButtonLink href="/journey" variant="secondary" size="lg" className="flex-1 sm:flex-none">
-                Journey
+                {t.tabs.journey}
               </ButtonLink>
             ) : (
               stepId &&
               !cp?.passed && (
                 <form action={startPractice.bind(null, stepId)} className="flex flex-1 sm:flex-none">
-                  <SubmitButton variant="secondary" size="lg" pendingLabel="Starting" className="flex-1">
-                    {kind === "checkpoint" ? "Try again" : toGo > 0 ? "Keep going" : "Practice again"}
+                  <SubmitButton variant="secondary" size="lg" pendingLabel={t.journey.starting} className="flex-1">
+                    {kind === "checkpoint" ? t.summary.tryAgain : toGo > 0 ? t.journey.keepGoing : t.summary.practiceAgain}
                   </SubmitButton>
                 </form>
               )

@@ -1,6 +1,6 @@
 import "server-only";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
-import { ERROR_TYPES } from "@/content/error-types";
+import { errorTypeName } from "@/courses";
 import { db } from "@/db";
 import { attemptErrors, attemptFollowUps, attempts, sessions, steps } from "@/db/schema";
 import { diffAnswer, type DiffOp } from "@/domain/grading/diff";
@@ -8,8 +8,6 @@ import { CHECKPOINT_PASS } from "@/domain/progress/rules";
 
 // Past sessions and everything that happened in them. `userId` must come from
 // getCurrentUser(): this connection bypasses RLS, so these filters are the protection.
-
-const ERROR_NAMES = new Map(ERROR_TYPES.map((e) => [e.id, e.name]));
 
 export type SessionListItem = {
   id: string;
@@ -23,7 +21,7 @@ export type SessionListItem = {
 };
 
 // Sessions with at least one answer, newest first — optionally just one step's.
-export async function listSessions(userId: string, options: { stepId?: string; limit?: number } = {}): Promise<SessionListItem[]> {
+export async function listSessions(userId: string, options: { courseId?: string; stepId?: string; limit?: number } = {}): Promise<SessionListItem[]> {
   const rows = await db
     .select({
       id: sessions.id,
@@ -38,7 +36,13 @@ export async function listSessions(userId: string, options: { stepId?: string; l
     .from(sessions)
     .innerJoin(attempts, and(eq(attempts.sessionId, sessions.id), eq(attempts.userId, userId)))
     .leftJoin(steps, eq(steps.id, sessions.stepId))
-    .where(and(eq(sessions.userId, userId), options.stepId ? eq(sessions.stepId, options.stepId) : undefined))
+    .where(
+      and(
+        eq(sessions.userId, userId),
+        options.courseId ? eq(sessions.courseId, options.courseId) : undefined,
+        options.stepId ? eq(sessions.stepId, options.stepId) : undefined,
+      ),
+    )
     .groupBy(sessions.id, steps.title, steps.levelId)
     .orderBy(desc(sessions.startedAt))
     .limit(options.limit ?? 100);
@@ -61,6 +65,7 @@ export type ReviewedAttempt = {
 
 export type SessionReview = {
   id: string;
+  courseId: string;
   kind: "learn" | "review" | "checkpoint";
   stepId: string | null;
   stepTitle: string | null;
@@ -76,7 +81,15 @@ export type SessionReview = {
 export async function getSessionReview(userId: string, sessionId: string): Promise<SessionReview | null> {
   if (!/^[0-9a-f-]{36}$/i.test(sessionId)) return null;
   const [session] = await db
-    .select({ id: sessions.id, kind: sessions.kind, stepId: sessions.stepId, startedAt: sessions.startedAt, stepTitle: steps.title, levelId: steps.levelId })
+    .select({
+      id: sessions.id,
+      courseId: sessions.courseId,
+      kind: sessions.kind,
+      stepId: sessions.stepId,
+      startedAt: sessions.startedAt,
+      stepTitle: steps.title,
+      levelId: steps.levelId,
+    })
     .from(sessions)
     .leftJoin(steps, eq(steps.id, sessions.stepId))
     .where(and(eq(sessions.id, sessionId), eq(sessions.userId, userId)));
@@ -121,7 +134,7 @@ export async function getSessionReview(userId: string, sessionId: string): Promi
       diff: diffAnswer(r.answer, r.corrected),
       errors: errors
         .filter((e) => e.attemptId === r.id)
-        .map((e) => ({ label: ERROR_NAMES.get(e.errorTypeId) ?? e.errorTypeId, explanation: e.explanation, counts: e.counts })),
+        .map((e) => ({ label: errorTypeName(session.courseId, e.errorTypeId), explanation: e.explanation, counts: e.counts })),
       followUps: followUps.filter((f) => f.attemptId === r.id).map((f) => ({ question: f.question, answer: f.answer })),
     })),
   };

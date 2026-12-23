@@ -1,7 +1,4 @@
-import { CONCEPTS } from "@/content/concepts";
-import { LEVELS } from "@/content/curriculum";
-import { PERSONS, PERSON_LABELS, type Person } from "@/content/persons";
-import { TENSES, type TenseId } from "@/content/tenses";
+import { PERSONS, tenseName, type CourseContent, type Person } from "@/courses/types";
 
 export type SkillRow = {
   id: string;
@@ -9,7 +6,7 @@ export type SkillRow = {
   title: string;
   conceptId: string | null;
   infinitive: string | null;
-  tenseId: TenseId | null;
+  tenseId: string | null;
   person: Person | null;
 };
 
@@ -22,18 +19,17 @@ export type StepRow = {
   conceptId: string | null;
 };
 
-const TENSE_NAMES = new Map<string, string>(TENSES.map((t) => [t.id, t.nameEn]));
-
-export function formSkillId(infinitive: string, tense: TenseId, person: Person) {
+export function formSkillId(infinitive: string, tense: string, person: Person) {
   return `form:${infinitive}:${tense}:${person}`;
 }
 
-export const checkpointStepId = (level: number) => `l${level}-checkpoint`;
+export const checkpointStepId = (course: Pick<CourseContent, "idPrefix">, level: number) => `${course.idPrefix}l${level}-checkpoint`;
 
-// Expands the curriculum into rows for steps, skills and step_skills.
-export function buildCurriculum() {
+// Expands a course's curriculum into rows for steps, skills and step_skills.
+export function buildCurriculum(course: CourseContent) {
+  const tenseNames = new Map(course.tenses.map((t) => [t.id, tenseName(t, course.from)]));
   const usageSkills = new Map<string, SkillRow>();
-  for (const concept of CONCEPTS) {
+  for (const concept of course.concepts) {
     for (const skill of concept.usageSkills ?? []) {
       usageSkills.set(skill.id, {
         id: skill.id,
@@ -51,7 +47,7 @@ export function buildCurriculum() {
   const formSkills = new Map<string, SkillRow>();
   const stepSkills: { stepId: string; skillId: string }[] = [];
 
-  for (const level of LEVELS) {
+  for (const level of course.levels) {
     level.steps.forEach((step, i) => {
       steps.push({
         id: step.id,
@@ -69,7 +65,7 @@ export function buildCurriculum() {
             formSkills.set(id, {
               id,
               kind: "form",
-              title: `${verb} · ${TENSE_NAMES.get(tense)} · ${PERSON_LABELS[person]}`,
+              title: `${verb} · ${tenseNames.get(tense) ?? tense} · ${course.personLabels[person]}`,
               conceptId: step.concept ?? null,
               infinitive: verb,
               tenseId: tense,
@@ -87,16 +83,16 @@ export function buildCurriculum() {
     });
 
     steps.push({
-      id: checkpointStepId(level.number),
+      id: checkpointStepId(course, level.number),
       levelId: level.number,
       position: level.steps.length + 1,
-      title: `Level ${level.number} checkpoint`,
+      title: course.checkpointTitle(level.number),
       kind: "checkpoint",
       conceptId: null,
     });
   }
 
-  const conceptIds = new Set(CONCEPTS.map((c) => c.id));
+  const conceptIds = new Set(course.concepts.map((c) => c.id));
   for (const step of steps) {
     if (step.conceptId && !conceptIds.has(step.conceptId)) {
       throw new Error(`Step ${step.id}: unknown concept ${step.conceptId}`);
