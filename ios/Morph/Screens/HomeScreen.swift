@@ -22,15 +22,23 @@ struct HomeScreen: View {
             }
             .page()
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { settings = true } label: { Avatar(size: 34) }
-                        .accessibilityLabel(tr("Settings", "Ajustes"))
+                if #available(iOS 26, *) {
+                    // The picture is its own round button; glass around it makes an oval.
+                    ToolbarItem(placement: .topBarTrailing) { avatar }.sharedBackgroundVisibility(.hidden)
+                } else {
+                    ToolbarItem(placement: .topBarTrailing) { avatar }
                 }
             }
         }
         .task(id: app.changes) { await load() }
         .sheet(isPresented: $settings) { SettingsScreen().environment(\.locale, Tongue.locale) }
         .onChange(of: settings) { _, open in Haptics.shared.play(open ? HapticScore.sheetUp : HapticScore.sheetDown) }
+    }
+
+    private var avatar: some View {
+        Button { settings = true } label: { Avatar(size: 40) }
+            .buttonStyle(.soft)
+            .accessibilityLabel(tr("Settings", "Ajustes"))
     }
 
     private func load() async { await app.load(\.home, "/api/v1/home") }
@@ -72,7 +80,7 @@ private struct JourneyCard: View {
         VStack(alignment: .leading, spacing: 18) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Eyebrow(journey.currentLevel.map { tr("Journey · Level \($0.id)", "Ruta · Nivel \($0.id)") } ?? tr("Journey", "Ruta"))
+                    Eyebrow(journey.currentLevel.map { tr("Journey · Level \($0.id)", "Ruta · Nivel \($0.id)") } ?? tr("Journey", "Ruta")).foregroundStyle(.white.opacity(0.85))
                     Text(title).font(.word(30)).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 12)

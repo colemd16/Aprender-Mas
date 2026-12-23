@@ -157,7 +157,7 @@ struct CountryList: View {
         VStack(spacing: 10) {
             HStack {
                 Image(systemName: "magnifyingglass").foregroundStyle(Color.inkMuted)
-                TextField(tr("Find your country", "Busca tu país"), text: $search).autocorrectionDisabled()
+                TextField(tr("Find your country", "Busca tu país"), text: $search, prompt: Text(tr("Find your country", "Busca tu país")).foregroundStyle(Color.inkMuted)).accessibilityLabel(tr("Find your country", "Busca tu país")).autocorrectionDisabled()
             }
             .padding(.horizontal, 16)
             .frame(minHeight: 46)

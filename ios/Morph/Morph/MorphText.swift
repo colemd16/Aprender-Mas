@@ -167,6 +167,7 @@ private struct Hop: ViewModifier {
                 LinearKeyframe(0, duration: 0.001 + min(0.5, Double(order) * 0.025))
                 CubicKeyframe(-9, duration: 0.12)
                 SpringKeyframe(0, duration: 0.35, spring: .bouncy)
+                CubicKeyframe(0, duration: 0.12) // the spring is cut short of home, and would stay there
             }
         }
     }

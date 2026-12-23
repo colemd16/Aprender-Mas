@@ -146,7 +146,7 @@ private struct SpokenForm: View {
                 if irregular { Circle().fill(Color.tangerine).frame(width: 7, height: 7).offset(y: -5) }
             }
             .keyframeAnimator(initialValue: 1.0, trigger: said) { $0.scaleEffect($1) } keyframes: { _ in
-                KeyframeTrack { SpringKeyframe(1.12, duration: 0.12); SpringKeyframe(1, duration: 0.3, spring: .bouncy) }
+                KeyframeTrack { SpringKeyframe(1.12, duration: 0.12); SpringKeyframe(1, duration: 0.3, spring: .bouncy); CubicKeyframe(1, duration: 0.1) }
             }
         }
         .buttonStyle(.plain)
