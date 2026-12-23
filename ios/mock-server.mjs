@@ -9,6 +9,7 @@ import http from "node:http";
 const fixture = (name) => JSON.parse(fs.readFileSync(new URL(`./MorphTests/Fixtures/${name}.json`, import.meta.url)));
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 const same = (word) => [...word].map((char) => ({ op: "same", char }));
+const checkpoint = { id: "l1-checkpoint", title: "Level 1 checkpoint", kind: "checkpoint", levelId: 1, position: 6 };
 let answers = 0;
 let failNext = false; // picking Canada saves, but the reload after it fails
 
@@ -16,6 +17,9 @@ const routes = [
   ["DELETE", /^\/api\/v1\/session$/, () => ({ ok: true })],
   ["GET", /^\/api\/v1\/(me|course|home|journey|review|verbs)$/, (_, [, name]) => fixture(name)],
   ["PATCH", /^\/api\/v1\/me$/, (body) => ((failNext = body.code === "CA"), { ok: true })],
+  // Finishing a session leads on to a checkpoint, with the same questions.
+  ["GET", /^\/api\/v1\/steps\/l1-checkpoint$/, () => ({ step: { ...fixture("step").step, ...checkpoint }, sessions: [], skills: [] })],
+  ["POST", /^\/api\/v1\/steps\/l1-checkpoint\/practice$/, () => ((answers = 1), { ...fixture("practice_sentences"), kind: "checkpoint", stepId: checkpoint.id, stepTitle: checkpoint.title, progress: null })],
   ["GET", /^\/api\/v1\/steps\/[^/]+$/, () => fixture("step")],
   ["POST", /^\/api\/v1\/steps\/[^/]+\/practice$/, () => ((answers = 0), fixture("practice_sentences"))],
   // The first answer is corrected (after a wait, like the real grader), the rest are right.
@@ -25,7 +29,7 @@ const routes = [
     return { ...fixture("answer_sentence"), attemptId: `a${answers}`, verdict: "correct", answer: body.answer, corrected: body.answer, diff: same(body.answer), errors: [], tip: null };
   }],
   ["POST", /^\/api\/v1\/sessions\/[^/]+\/more$/, () => fixture("more")],
-  ["POST", /^\/api\/v1\/sessions\/[^/]+\/finish$/, () => ({ ...fixture("finish"), stepComplete: true })],
+  ["POST", /^\/api\/v1\/sessions\/[^/]+\/finish$/, () => ({ ...fixture("finish"), stepComplete: true, upNext: checkpoint })],
   ["GET", /^\/api\/v1\/sessions\/[^/]+$/, () => fixture("session")],
   ["GET", /^\/api\/v1\/verbs\/detail$/, () => fixture("verb")],
   ["POST", /^\/api\/v1\/verbs\/challenge$/, () => fixture("challenge")],

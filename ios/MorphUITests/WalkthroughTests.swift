@@ -186,6 +186,36 @@ final class WalkthroughTests: XCTestCase {
         shot("23-sentence")
     }
 
+    func test6Checkpoint() {
+        signIn()
+        see(button("Continue"))
+        button("Continue").tap()
+        let answer = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Your answer in Spanish'")).firstMatch
+        see(answer)
+        answer.typeText("eres\n")
+        see(button("Next"))
+        button("End session").tap()
+        see(button("Take the checkpoint"))
+        button("Take the checkpoint").tap()
+        see(button("Start checkpoint"))
+        button("Start checkpoint").tap()
+        see(answer)
+        answer.typeText("eres\n")
+        see(button("Next"))
+        // One right out of one isn't a pass: leaving asks first, and staying changes nothing.
+        button("End session").tap()
+        see(text("Leave the checkpoint?"))
+        sleep(1)
+        shot("26-leave-checkpoint")
+        app.alerts.buttons["Keep going"].tap()
+        see(button("Next"))
+        button("End session").tap()
+        see(text("Leave the checkpoint?"))
+        app.alerts.buttons["Leave"].tap()
+        see(button("Start checkpoint"))
+        XCTAssertFalse(text("Checkpoint passed").exists)
+    }
+
     func test5Settings() {
         signIn()
         see(button("Settings"))
