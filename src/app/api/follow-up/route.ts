@@ -3,14 +3,15 @@ import { getAttemptForFollowUp, saveFollowUp } from "@/data/follow-ups";
 import { languageName } from "@/domain/languages";
 import { buildFollowUpMessages, MAX_FOLLOW_UPS, MAX_QUESTION_LENGTH } from "@/domain/tutor/follow-up";
 import { anthropic, TUTOR_MODEL } from "@/lib/anthropic";
-import { getCurrentUser } from "@/lib/auth";
+import { findCurrentUser } from "@/lib/auth";
 import { getActionLocale, getActionT } from "@/i18n/action";
 
 // Streams the tutor's answer to a follow-up question as plain text. A Route Handler
 // rather than a Server Action, because Server Actions can't stream text as it's written.
 export async function POST(request: Request) {
-  const user = await getCurrentUser();
   const t = await getActionT();
+  const user = await findCurrentUser();
+  if (!user) return Response.json({ error: t.followUps.failed }, { status: 401 });
   const body = (await request.json().catch(() => null)) as { attemptId?: unknown; question?: unknown } | null;
   const attemptId = typeof body?.attemptId === "string" ? body.attemptId : "";
   const question = typeof body?.question === "string" ? body.question.trim().slice(0, MAX_QUESTION_LENGTH) : "";
@@ -73,6 +74,12 @@ export async function POST(request: Request) {
   });
 
   return new Response(body$, {
-    headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "X-Accel-Buffering": "no" },
+    headers: {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Accel-Buffering": "no",
+      // Without this, iOS holds back the first 512 bytes to guess the type.
+      "X-Content-Type-Options": "nosniff",
+    },
   });
 }

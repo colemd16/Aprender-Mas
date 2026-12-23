@@ -7,8 +7,9 @@ import { VerbsScope } from "@/components/verbs/drill-context";
 import { practiceHref, setupHref } from "@/components/verbs/setup-links";
 import { VerbChallenge } from "@/components/verbs/verb-challenge";
 import { requireCourse } from "@/data/profile";
-import { getTaughtTenses, getVerbDetail, planVerbChallenge, type ChallengeOptions } from "@/data/verbs";
-import { GOAL_MAX_VERBS, VERB_LEVELS } from "@/domain/verbs/mastery";
+import { openVerbChallenge } from "@/data/verb-challenge";
+import { getTaughtTenses } from "@/data/verbs";
+import { VERB_LEVELS } from "@/domain/verbs/mastery";
 import { getT } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth";
 import { readChallengeParams } from "../params";
@@ -28,41 +29,17 @@ export default async function VerbPracticePage({ searchParams }: PageProps<"/[la
 
 async function Challenge({ searchParams }: { searchParams: PageProps<"/[lang]/verbs/practice">["searchParams"] }) {
   const { verbs, set, tense, tenses, goal: level } = readChallengeParams(await searchParams);
-  const options: ChallengeOptions = {
-    verb: verbs?.length === 1 ? verbs[0] : undefined,
-    verbs: verbs && verbs.length > 1 ? verbs : undefined,
-    set: verbs?.length ? undefined : set,
-    tense,
-    tenses,
-    goal: verbs && verbs.length <= GOAL_MAX_VERBS ? level?.at : undefined,
-  };
   const user = await getCurrentUser();
   const course = await requireCourse(user.id);
   const picked = verbs ?? [];
-  const [cards, taught, details, t] = await Promise.all([
-    planVerbChallenge(user.id, course.id, options),
+  const [challenge, taught, t] = await Promise.all([
+    openVerbChallenge(user.id, course.id, { verbs, set, tense, tenses, goal: level?.at }),
     getTaughtTenses(user.id, course.id),
-    options.goal ? Promise.all(picked.map((v) => getVerbDetail(user.id, course.id, v))) : Promise.resolve([]),
     getT(),
   ]);
-  if (details.some((d) => !d)) notFound();
-
-  // Working toward a goal: every picked verb in every chosen tense, and how far each is.
+  if (!challenge) notFound();
+  const { options, cards, goal } = challenge;
   const chosen = tense ? [tense] : tenses;
-  const goal =
-    options.goal && level
-      ? {
-          at: level.at,
-          name: level.name,
-          verbs: picked,
-          items: details.flatMap((d) =>
-            d!.tenses
-              .filter((x) => !chosen?.length || chosen.includes(x.tenseId))
-              .map((x) => ({ infinitive: d!.infinitive, tenseId: x.tenseId, name: x.name, correct: x.correct })),
-          ),
-        }
-      : null;
-  if (!cards.length && !goal) notFound();
 
   const def = courseContent(course.id).tenses.find((x) => x.id === tense);
   const oneTense = def && tenseName(def, course.from);
