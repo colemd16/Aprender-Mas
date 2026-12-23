@@ -48,3 +48,8 @@ next-env.d.ts
 !/data/fred-jehle-spanish-verbs/jehle_verb_database.csv
 !/data/fred-jehle-spanish-verbs/license.txt
 !/data/fred-jehle-spanish-verbs/README.md
+
+# Xcode
+xcuserdata/
+*.xcuserstate
+ios/build/
