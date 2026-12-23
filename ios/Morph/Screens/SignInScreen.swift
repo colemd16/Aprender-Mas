@@ -27,7 +27,8 @@ struct SignInScreen: View {
 
                 VStack(spacing: 12) {
                     field(.email) {
-                        TextField(tr("Email", "Correo"), text: $email)
+                        TextField(tr("Email", "Correo"), text: $email, prompt: Text(tr("Email", "Correo")).foregroundStyle(Color.inkMuted))
+                            .accessibilityLabel(tr("Email", "Correo"))
                             .keyboardType(.emailAddress)
                             .textContentType(.username)
                             .textInputAutocapitalization(.never)
@@ -36,7 +37,8 @@ struct SignInScreen: View {
                             .onSubmit { focus = .password }
                     }
                     field(.password) {
-                        SecureField(tr("Password", "Contraseña"), text: $password)
+                        SecureField(tr("Password", "Contraseña"), text: $password, prompt: Text(tr("Password", "Contraseña")).foregroundStyle(Color.inkMuted))
+                            .accessibilityLabel(tr("Password", "Contraseña"))
                             .textContentType(.password)
                             .submitLabel(.go)
                             .onSubmit(signIn)

@@ -78,19 +78,22 @@ private struct PracticeView: View {
             .padding(.vertical, 6)
 
             if let item = model.item {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 20) {
-                        PromptView(item: item, model: model).id(item.key).transition(.push(from: .trailing))
-                        answerArea
-                        if case .feedback(let feedback) = model.phase, settled {
-                            FeedbackView(feedback: feedback).id(feedback.attemptId)
+                ScrollViewReader { scroll in
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 20) {
+                            PromptView(item: item, model: model).id(item.key).transition(.push(from: .trailing))
+                            answerArea
+                            if case .feedback(let feedback) = model.phase, settled {
+                                // The page follows the tutor's answer down as it's written.
+                                FeedbackView(feedback: feedback) { withAnimation(.smooth) { scroll.scrollTo(FollowUps.end, anchor: .bottom) } }.id(feedback.attemptId)
+                            }
                         }
+                        .padding(20)
+                        .animation(.smooth(duration: 0.35), value: item.key)
                     }
-                    .padding(20)
-                    .animation(.smooth(duration: 0.35), value: item.key)
+                    .scrollDismissesKeyboard(.never)
+                    .safeAreaInset(edge: .bottom) { footer }
                 }
-                .scrollDismissesKeyboard(.never)
-                .safeAreaInset(edge: .bottom) { footer }
             } else {
                 VStack(spacing: 18) {
                     BigQuestion(title: tr("Nothing to practice here right now", "No hay nada que practicar aquí por ahora"), hint: tr("There aren't any questions ready for this step yet.", "Todavía no hay preguntas listas para este paso."))
@@ -181,7 +184,9 @@ private struct PracticeView: View {
                 .disabled(model.loadingMore)
             }
             .padding(.horizontal, 20)
+            .padding(.top, 20)
             .padding(.bottom, 8)
+            .afloat()
             .id(feedback.attemptId)
             .transition(.move(edge: .bottom).combined(with: .opacity))
         } else if model.phase == .answering, typing, target == .es {
@@ -232,12 +237,13 @@ private struct HintChip: View {
     let word: String
     let answer: String
     @State private var open = false
+    @State private var opened = false // until it's been opened there's nothing to change back from
 
     var body: some View {
-        Button { withAnimation(.smooth) { open.toggle() } } label: {
+        Button { withAnimation(.smooth) { opened = true; open.toggle() } } label: {
             Pill(color: open ? .tangerine : .ink) {
                 HStack(spacing: 6) {
-                    MorphText(stage: .morph(CharDiff.between(open ? word : answer, open ? answer : word), nil), size: 16, felt: false, settledColor: open ? .note : .inkSoft)
+                    MorphText(stage: .morph(CharDiff.between(open || !opened ? word : answer, open ? answer : word), nil), size: 16, felt: false, settledColor: open ? .note : .inkSoft)
                     if !open { Image(systemName: "questionmark").font(.caption2.weight(.bold)).opacity(0.5) }
                 }
             }
@@ -271,6 +277,7 @@ private struct VerdictBadge: View {
 
 private struct FeedbackView: View {
     let feedback: AnswerFeedback
+    let grew: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -301,7 +308,8 @@ private struct FeedbackView: View {
                     .arrives(1)
                     .onAppear { if feedback.stepCompleted == nil { Haptics.shared.play(HapticScore.levelUp.shifted(by: 0.25)) } }
             }
-            FollowUps(attemptId: feedback.attemptId).arrives(feedback.errors.count + 1)
+            FollowUps(attemptId: feedback.attemptId, grew: grew).arrives(feedback.errors.count + 1)
+            Color.clear.frame(height: 1).id(FollowUps.end)
         }
     }
 }
@@ -322,14 +330,16 @@ struct MistakeCard: View {
 
 // "Why not…?" The tutor's answer writes itself in, a light tick per word.
 private struct FollowUps: View {
+    static let end = "follow-ups-end"
     let attemptId: String
+    let grew: () -> Void
     @Environment(AppModel.self) private var app
     @State private var asked: [FollowUp] = []
     @State private var question = ""
     @State private var writing: (question: String, answer: String)?
     @State private var problem: String?
 
-    private struct Body: Encodable { let attemptId: String; let question: String }
+    private struct Question: Encodable { let attemptId: String; let question: String }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -339,6 +349,7 @@ private struct FollowUps: View {
             if writing == nil, asked.count < (app.course?.rules.maxFollowUps ?? 3) {
                 HStack(spacing: 8) {
                     TextField(tr("Ask about this answer", "Pregunta sobre esta respuesta"), text: $question, prompt: Text(prompt).foregroundStyle(Color.inkMuted), axis: .horizontal)
+                        .accessibilityLabel(tr("Ask about this answer", "Pregunta sobre esta respuesta"))
                         .submitLabel(.send)
                         .onSubmit(ask)
                         .frame(minHeight: 44)
@@ -355,6 +366,7 @@ private struct FollowUps: View {
             }
         }
         .animation(.smooth, value: asked.count)
+        .onChange(of: writing?.answer) { grew() }
         .onDisappear { Haptics.shared.stopHeartbeat() }
     }
 
@@ -384,7 +396,7 @@ private struct FollowUps: View {
         Haptics.shared.startHeartbeat()
         Task {
             do {
-                for try await piece in try await API.shared.stream("/api/follow-up", Body(attemptId: attemptId, question: text)) {
+                for try await piece in try await API.shared.stream("/api/follow-up", Question(attemptId: attemptId, question: text)) {
                     if writing?.answer.isEmpty == true { Haptics.shared.stopHeartbeat() }
                     writing?.answer += piece
                     Haptics.shared.word()

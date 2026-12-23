@@ -106,6 +106,15 @@ extension View {
     // Arriving: things rise into place, one after another.
     func arrives(_ order: Int = 0, after delay: Double = 0) -> some View { modifier(Arrive(delay: delay + Double(order) * 0.07)) }
 
+    // What floats over a scrolling page at one edge: the page blurs away underneath it.
+    func afloat(_ edge: VerticalEdge = .bottom) -> some View {
+        background {
+            Rectangle().fill(.ultraThinMaterial)
+                .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.2)], startPoint: edge == .bottom ? .top : .bottom, endPoint: edge == .bottom ? .bottom : .top))
+                .ignoresSafeArea()
+        }
+    }
+
     func page() -> some View {
         scrollContentBackground(.hidden)
             .background { Backdrop() }
@@ -119,6 +128,7 @@ extension View {
                 LinearKeyframe(8, duration: 0.08)
                 LinearKeyframe(-5, duration: 0.08)
                 SpringKeyframe(0, duration: 0.2)
+                CubicKeyframe(0, duration: 0.1) // the spring is cut short of home, and would stay there
             }
         }
     }
@@ -153,7 +163,7 @@ struct Pill<Content: View>: View {
 struct Eyebrow: View {
     let text: String
     init(_ text: String) { self.text = text }
-    var body: some View { Text(text).font(.eyebrow).tracking(0.8).textCase(.uppercase).foregroundStyle(.secondary) }
+    var body: some View { Text(text).font(.eyebrow).tracking(0.8).textCase(.uppercase) }
 }
 
 struct Heading: View {

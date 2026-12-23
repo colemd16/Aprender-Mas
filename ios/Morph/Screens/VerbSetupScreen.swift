@@ -112,7 +112,7 @@ struct VerbSetupScreen: View {
                 BigQuestion(title: tr("Which verbs?", "¿Qué verbos?"), hint: tr("Pick as many as you like.", "Elige todos los que quieras."))
                 HStack {
                     Image(systemName: "magnifyingglass").foregroundStyle(Color.inkMuted)
-                    TextField(tr("Find a verb", "Buscar un verbo"), text: $search, prompt: Text(app.course?.searchExample ?? "")).autocorrectionDisabled().textInputAutocapitalization(.never)
+                    TextField(tr("Find a verb", "Buscar un verbo"), text: $search, prompt: Text(app.course?.searchExample ?? "").foregroundStyle(Color.inkMuted)).accessibilityLabel(tr("Find a verb", "Buscar un verbo")).autocorrectionDisabled().textInputAutocapitalization(.never)
                     if !search.isEmpty { Button { search = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Color.inkMuted) }.accessibilityLabel(tr("Clear", "Borrar")) }
                 }
                 .padding(.horizontal, 16).frame(minHeight: 48).background(Color.panel.opacity(0.85), in: .capsule).padding(.top, 8)

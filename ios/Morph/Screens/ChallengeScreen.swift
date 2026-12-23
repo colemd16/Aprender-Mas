@@ -239,6 +239,7 @@ private struct ChallengeView: View {
         }
         .animation(.spring(duration: 0.35, bounce: 0.4), value: model.run)
         .padding(.horizontal, 14).padding(.vertical, 6)
+        .afloat(.top)
     }
 
     @ViewBuilder private var toast: some View {
@@ -257,48 +258,57 @@ private struct ChallengeView: View {
 
     @ViewBuilder private var cards: some View {
         if let card = model.card {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    if let goal = model.goal {
-                        VStack(alignment: .leading, spacing: 6) {
-                            HStack {
-                                Text(tr("Goal: \(Words.level(goal.name))", "Meta: \(Words.level(goal.name))")).font(.word(.footnote, .bold)).foregroundStyle(Color.inkSoft)
-                                Spacer()
-                                Text(tr("\(model.reached) of \(goal.items.count) there", "\(model.reached) de \(goal.items.count) listos")).font(.count).foregroundStyle(Color.inkMuted)
+            ScrollViewReader { scroll in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 18) {
+                        if let goal = model.goal {
+                            VStack(alignment: .leading, spacing: 6) {
+                                HStack {
+                                    Text(tr("Goal: \(Words.level(goal.name))", "Meta: \(Words.level(goal.name))")).font(.word(.footnote, .bold)).foregroundStyle(Color.inkSoft)
+                                    Spacer()
+                                    Text(tr("\(model.reached) of \(goal.items.count) there", "\(model.reached) de \(goal.items.count) listos")).font(.count).foregroundStyle(Color.inkMuted)
+                                }
+                                Bar(value: model.goalShare, color: .tangerine)
                             }
-                            Bar(value: model.goalShare, color: .tangerine)
+                        }
+                        cue(card).id(card.key).transition(.push(from: .trailing))
+                        AnswerBox(
+                            text: $model.input, placeholder: app.course?.voice.conjugate ?? "", label: "\(card.infinitive), \(card.tenseName), \(card.personLabel)",
+                            size: 27, wraps: false, busy: model.phase == .checking,
+                            sendSymbol: model.phase == .right || model.phase == .wrong ? "arrow.right" : "arrow.up",
+                            canSend: model.phase == .right || model.phase == .wrong ? true : nil,
+                            focused: $typing, cursor: $cursor, send: send
+                        )
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 30, style: .continuous)
+                                .strokeBorder(model.phase == .right ? Color.right : model.phase == .wrong ? .wrong : .clear, lineWidth: 3)
+                                .animation(.snappy(duration: 0.2), value: model.phase)
+                        }
+                        .shake(model.mistakes)
+                        .onAppear { typing = true }
+                        if let problem = model.problem { Complaint(problem) }
+                        if let feedback = model.feedback {
+                            VStack { result(feedback).id(card.key) }
+                                .id("result")
+                                // The explanation lands behind the keyboard: bring it up.
+                                .onAppear { if !feedback.verdict.isRight || feedback.note != nil { withAnimation(.smooth) { scroll.scrollTo("result", anchor: .bottom) } } }
+                                .onDisappear { withAnimation(.smooth) { scroll.scrollTo("cards", anchor: .top) } }
+                        }
+                        level(card)
+                        if let last = model.last {
+                            Button { writing = true } label: {
+                                Label(tr("Use “\(last.form)” in a sentence", "Usa “\(last.form)” en una oración"), systemImage: "square.and.pencil").font(.word(.subheadline, .semibold)).foregroundStyle(Color.inkSoft)
+                            }
+                            .buttonStyle(.soft)
                         }
                     }
-                    cue(card).id(card.key).transition(.push(from: .trailing))
-                    AnswerBox(
-                        text: $model.input, placeholder: app.course?.voice.conjugate ?? "", label: "\(card.infinitive), \(card.tenseName), \(card.personLabel)",
-                        size: 27, wraps: false, busy: model.phase == .checking,
-                        sendSymbol: model.phase == .right || model.phase == .wrong ? "arrow.right" : "arrow.up",
-                        canSend: model.phase == .right || model.phase == .wrong ? true : nil,
-                        focused: $typing, cursor: $cursor, send: send
-                    )
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 30, style: .continuous)
-                            .strokeBorder(model.phase == .right ? Color.right : model.phase == .wrong ? .wrong : .clear, lineWidth: 3)
-                            .animation(.snappy(duration: 0.2), value: model.phase)
-                    }
-                    .shake(model.mistakes)
-                    .onAppear { typing = true }
-                    if let problem = model.problem { Complaint(problem) }
-                    if let feedback = model.feedback { result(feedback).id(card.key) }
-                    level(card)
-                    if let last = model.last {
-                        Button { writing = true } label: {
-                            Label(tr("Use “\(last.form)” in a sentence", "Usa “\(last.form)” en una oración"), systemImage: "square.and.pencil").font(.word(.subheadline, .semibold)).foregroundStyle(Color.inkSoft)
-                        }
-                        .buttonStyle(.soft)
-                    }
+                    .padding(20)
+                    .id("cards")
+                    .animation(.smooth(duration: 0.3), value: card.key)
                 }
-                .padding(20)
-                .animation(.smooth(duration: 0.3), value: card.key)
+                .scrollDismissesKeyboard(.never)
+                .safeAreaInset(edge: .bottom) { if typing, app.course?.to == .es { AccentKeys(text: $model.input, cursor: $cursor) } }
             }
-            .scrollDismissesKeyboard(.never)
-            .safeAreaInset(edge: .bottom) { if typing, app.course?.to == .es { AccentKeys(text: $model.input, cursor: $cursor) } }
         } else {
             VStack(spacing: 18) {
                 BigQuestion(title: tr("No cards for this challenge", "No hay tarjetas para este reto"), hint: "")
@@ -327,7 +337,7 @@ private struct ChallengeView: View {
             }
             if let frame = card.frame ?? Frames.pick(app.course?.tense(card.tenseId)?.guide?.frames ?? [], key: card.key).map({ Frames.fill($0, with: card.personLabel) }) {
                 let parts = frame.components(separatedBy: "___")
-                (Text(parts[0]) + Text("\u{2003}\u{2003}\u{2003}").underline(color: .tangerine) + Text(parts.dropFirst().joined())).font(.title3).foregroundStyle(Color.inkSoft)
+                (Text(parts[0]) + Text(verbatim: "______").foregroundStyle(Color.tangerine) + Text(parts.dropFirst().joined())).font(.title3).foregroundStyle(Color.inkSoft)
             }
         }
     }

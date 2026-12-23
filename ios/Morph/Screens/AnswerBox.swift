@@ -18,18 +18,21 @@ struct AnswerBox: View {
 
     var body: some View {
         HStack(alignment: .bottom, spacing: 8) {
-            TextField(label, text: $text, selection: $cursor, prompt: Text(listener?.listening == true ? listening : placeholder).foregroundStyle(Color.inkMuted.opacity(0.7)), axis: wraps ? .vertical : .horizontal)
+            TextField(label, text: $text, selection: $cursor, prompt: Text(listener?.listening == true ? listening : placeholder).font(.word(size * 0.8, .bold)).foregroundStyle(Color.inkMuted), axis: .vertical)
+                .lineLimit(wraps ? nil : 1)
                 .font(.word(size, .bold))
                 .foregroundStyle(Color.ink)
                 .focused($focused)
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
                 .submitLabel(.go)
+                .accessibilityLabel(label) // the prompt would be read out instead
                 .onSubmit(send)
                 .padding(.vertical, 8)
                 .frame(minHeight: 48)
                 .onChange(of: text) { _, new in
-                    // A tall field takes return as a new line; here it means "check".
+                    // This kind of field takes return as a new line; here it means "check". (The other
+                    // kind puts the keyboard away on return, and it would bounce on every card.)
                     guard new.contains(where: \.isNewline) else { return }
                     let sent = new.hasSuffix("\n")
                     text = new.split(whereSeparator: \.isNewline).joined(separator: " ")
@@ -43,7 +46,7 @@ struct AnswerBox: View {
                         .foregroundStyle(listener.listening ? .white : Color.ink)
                         .frame(width: 48, height: 48)
                         .background(listener.listening ? Color.tangerine : Color.ink.opacity(0.07), in: .circle)
-                        .background { Circle().fill(Color.tangerine.opacity(0.25)).scaleEffect(1 + listener.level * 0.7).animation(.smooth(duration: 0.12), value: listener.level) }
+                        .background { Circle().fill(Color.tangerine.opacity(listener.listening ? 0.25 : 0)).scaleEffect(1 + listener.level * 0.7).animation(.smooth(duration: 0.12), value: listener.level) }
                 }
                 .buttonStyle(.soft)
                 .accessibilityLabel(listener.listening ? tr("Stop listening", "Dejar de escuchar") : tr("Speak your answer", "Di tu respuesta"))
@@ -93,7 +96,9 @@ struct AccentKeys: View {
             }
         }
         .padding(.horizontal, 10)
-        .padding(.vertical, 6)
+        .padding(.top, 12)
+        .padding(.bottom, 6)
+        .afloat()
     }
 
     private struct KeyStyle: ButtonStyle {

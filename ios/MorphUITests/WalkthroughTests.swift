@@ -28,6 +28,15 @@ final class WalkthroughTests: XCTestCase {
     private func button(_ label: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", label)).firstMatch }
     private func text(_ label: String) -> XCUIElement { app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", label)).firstMatch }
 
+    // The tab bar can list each of its buttons twice.
+    private func tab(_ name: String) -> XCUIElement { app.tabBars.buttons[name].firstMatch }
+
+    // Taps the keys on screen. `typeText` hides the keyboard for a moment, which a person's typing doesn't.
+    private func press(_ word: String) {
+        for letter in word { app.keyboards.keys[String(letter)].tap() }
+        app.keyboards.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'go' OR label CONTAINS[c] 'return' OR identifier CONTAINS[c] 'go' OR identifier CONTAINS[c] 'return'")).firstMatch.tap()
+    }
+
     private func signIn() {
         app.launch()
         let email = app.textFields.firstMatch
@@ -38,12 +47,12 @@ final class WalkthroughTests: XCTestCase {
             password.tap()
             password.typeText("secret\n")
         }
-        see(app.tabBars.buttons["Journey"])
+        see(tab("Journey"))
     }
 
     func test1SignIn() {
         app.launch()
-        if app.tabBars.buttons["Journey"].waitForExistence(timeout: 4) { return } // still signed in from another run
+        if tab("Journey").waitForExistence(timeout: 4) { return } // still signed in from another run
         see(app.textFields.firstMatch)
         sleep(1)
         shot("01-sign-in")
@@ -52,6 +61,7 @@ final class WalkthroughTests: XCTestCase {
         app.secureTextFields.firstMatch.tap()
         app.secureTextFields.firstMatch.typeText("wrong\n")
         see(text("don't match"))
+        sleep(1) // the form shakes first
         shot("02-sign-in-wrong")
     }
 
@@ -60,7 +70,7 @@ final class WalkthroughTests: XCTestCase {
         see(button("Continue"))
         sleep(1)
         shot("03-home")
-        app.tabBars.buttons["Journey"].tap()
+        tab("Journey").tap()
         see(button("Keep going"))
         sleep(1)
         shot("04-journey")
@@ -70,11 +80,11 @@ final class WalkthroughTests: XCTestCase {
         shot("05-step")
         app.swipeUp()
         shot("06-step-forms")
-        app.tabBars.buttons["Verbs"].tap()
+        tab("Verbs").tap()
         see(text("ser"))
         sleep(1)
         shot("07-verbs")
-        app.tabBars.buttons["Review"].tap()
+        tab("Review").tap()
         see(text("Past sessions"))
         sleep(1)
         shot("08-review")
@@ -114,6 +124,7 @@ final class WalkthroughTests: XCTestCase {
         see(answer)
         answer.typeText("eres\n")
         see(text("Exacto"), 8)
+        sleep(1)
         shot("15-right")
         button("End session").tap()
         see(text("Step complete"))
@@ -125,7 +136,7 @@ final class WalkthroughTests: XCTestCase {
 
     func test4Verbs() {
         signIn()
-        app.tabBars.buttons["Verbs"].tap()
+        tab("Verbs").tap()
         see(button("Set up a practice"))
         button("Set up a practice").tap()
         see(text("Which verbs?"))
@@ -143,16 +154,18 @@ final class WalkthroughTests: XCTestCase {
         app.buttons["Start"].tap()
         let answer = app.textFields.firstMatch
         see(answer)
+        see(app.keyboards.firstMatch)
         sleep(1)
         shot("20-challenge")
-        answer.typeText("zoy\n")
+        press("zoy")
         see(text("Irregular form"))
         sleep(1)
         shot("21-challenge-wrong")
-        answer.typeText("\n")
+        press("")
         sleep(1)
-        answer.typeText("soy\n")
-        usleep(400_000)
+        press("soy")
+        see(text("Present: Started"))
+        XCTAssertTrue(app.keyboards.firstMatch.exists, "The keyboard should stay up between cards")
         shot("22-challenge-right")
         sleep(1)
         button("in a sentence").tap()
