@@ -329,7 +329,7 @@ private struct FollowUps: View {
     @State private var writing: (question: String, answer: String)?
     @State private var problem: String?
 
-    private struct Body: Encodable { let attemptId: String; let question: String }
+    private struct Question: Encodable { let attemptId: String; let question: String }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -384,7 +384,7 @@ private struct FollowUps: View {
         Haptics.shared.startHeartbeat()
         Task {
             do {
-                for try await piece in try await API.shared.stream("/api/follow-up", Body(attemptId: attemptId, question: text)) {
+                for try await piece in try await API.shared.stream("/api/follow-up", Question(attemptId: attemptId, question: text)) {
                     if writing?.answer.isEmpty == true { Haptics.shared.stopHeartbeat() }
                     writing?.answer += piece
                     Haptics.shared.word()
